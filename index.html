@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>A320 Thales LCD MCDU Trainer</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
+  body {
+    background: #101419;
+    color: #fff;
+    font-family: 'Courier New', Courier, monospace;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 8px;
+  }
+  .toolbar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+    max-width: 440px;
+  }
+  .tbtn {
+    background: #283342;
+    color: #e2e8f0;
+    border: 1px solid #475569;
+    border-radius: 4px;
+    padding: 6px 10px;
+    font-size: 11px;
+    font-family: Arial, sans-serif;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .tbtn:active { background: #475569; }
+
+  .mcdu-case {
+    background: linear-gradient(180deg, #5d7084 0%, #4d5f72 50%, #415162 100%);
+    border: 3px solid #2b3642;
+    border-radius: 16px;
+    padding: 16px 10px 14px 10px;
+    width: 100%;
+    max-width: 430px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.85), inset 0 2px 3px rgba(255,255,255,0.28), inset 0 -3px 6px rgba(0,0,0,0.5);
+    position: relative;
+  }
+  .dzus {
+    width: 16px; height: 16px;
+    background: radial-gradient(circle at 35% 35%, #ffffff 0%, #e2e8f0 65%, #94a3b8 100%);
+    border-radius: 50%;
+    border: 2px solid #26303b;
+    position: absolute;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.7);
+  }
+  .d-tl { top: 6px; left: 16px; }
+  .d-tr { top: 6px; right: 16px; }
+  .d-bl { bottom: 6px; left: 16px; }
+  .d-br { bottom: 6px; right: 16px; }
+
+  .screen-housing {
+    background: #2d3743;
+    border: 2px solid #1e252e;
+    border-radius: 10px;
+    padding: 10px 4px 10px 4px;
+    margin-top: 8px;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    box-shadow: inset 0 4px 10px rgba(0,0,0,0.85), 0 1px 1px rgba(255,255,255,0.15);
+  }
+
+  .lsk-col {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 28px 0 18px 0;
+    width: 34px;
+  }
+  .lsk-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .lsk-btn {
+    width: 24px;
+    height: 18px;
+    background: linear-gradient(180deg, #272c33 0%, #16191d 100%);
+    border: 1.5px solid #090b0d;
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 2px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.15);
+  }
+  .lsk-btn::after {
+    content: '';
+    width: 12px;
+    height: 2px;
+    background: #e2e8f0;
+    border-radius: 1px;
+  }
+  .lsk-btn:active { transform: translateY(1px); box-shadow: none; }
+  .lsk-tick {
+    width: 7px;
+    height: 1.5px;
+    background: #cbd5e1;
+    opacity: 0.85;
+  }
+
+  .lcd {
+    flex: 1;
+    background: #14171a;
+    border: 3px solid #171c22;
+    border-radius: 8px;
+    padding: 5px 7px;
+    height: 256px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-family: 'Courier New', Courier, monospace;
+    font-weight: bold;
+    letter-spacing: 0.35px;
+    box-shadow: inset 0 0 12px rgba(0,0,0,0.95);
+    overflow: hidden;
+  }
+  .row-pair { display: flex; flex-direction: column; line-height: 1.05; }
+  .lbl-row { font-size: 10px; display: flex; justify-content: space-between; min-height: 11px; }
+  .val-row { font-size: 14.5px; display: flex; justify-content: space-between; min-height: 16px; }
+  .title-row { font-size: 14.5px; display: flex; justify-content: space-between; min-height: 17px; }
+  .scratch-row { font-size: 14.5px; display: flex; justify-content: space-between; min-height: 17px; }
+
+  .w { color: #f1f5f9; }
+  .g { color: #22e559; }
+  .c { color: #22d3ee; }
+  .a { color: #f59e0b; }
+  .m { color: #e879f9; }
+  .y { color: #facc15; }
+  .dim { color: #94a3b8; }
+
+  .deck {
+    background: #48596b;
+    border: 2px solid #2c3744;
+    border-radius: 8px;
+    padding: 8px 6px;
+    margin-top: 8px;
+    box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
+  }
+
+  .fn-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr) 40px;
+    gap: 4px;
+    margin-bottom: 5px;
+  }
+  .key-rect {
+    background: linear-gradient(180deg, #272c33 0%, #171a1f 100%);
+    color: #f8fafc;
+    border: 1.5px solid #0b0d10;
+    border-radius: 4px;
+    height: 29px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 9.5px;
+    font-weight: bold;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.05;
+    cursor: pointer;
+    box-shadow: 0 2px 2px rgba(0,0,0,0.85), inset 0 1px 0 rgba(255,255,255,0.14);
+  }
+  .key-rect:active { transform: translateY(1.5px); box-shadow: none; }
+
+  .brt-rocker {
+    grid-row: span 2;
+    background: linear-gradient(180deg, #272c33 0%, #171a1f 100%);
+    border: 1.5px solid #0b0d10;
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    box-shadow: 0 2px 2px rgba(0,0,0,0.85), inset 0 1px 0 rgba(255,255,255,0.14);
+  }
+  .brt-half {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: Arial, sans-serif;
+    font-size: 9px;
+    font-weight: bold;
+    color: #f8fafc;
+    cursor: pointer;
+  }
+  .brt-half:first-child { border-bottom: 1.5px solid #0b0d10; }
+  .brt-half:active { background: #334155; }
+
+  .lower-split {
+    display: grid;
+    grid-template-columns: 124px 1fr;
+    gap: 8px;
+    align-items: start;
+  }
+  .left-zone {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .airport-slew {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px;
+  }
+  .arrow-txt { font-size: 15px; line-height: 1; }
+
+  .numpad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    justify-items: center;
+    margin-top: 2px;
+  }
+  .key-round {
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #2d333b 0%, #16191e 85%);
+    color: #f8fafc;
+    border: 1.5px solid #090b0d;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 14px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 3px rgba(0,0,0,0.9), inset 0 1px 1px rgba(255,255,255,0.18);
+  }
+  .key-round:active { transform: translateY(1.5px); box-shadow: none; }
+
+  .alpha-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    margin-top: 16px;
+  }
+  .key-alpha {
+    background: linear-gradient(180deg, #272c33 0%, #171a1f 100%);
+    color: #f8fafc;
+    border: 1.5px solid #0b0d10;
+    border-radius: 4px;
+    height: 33px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 13.5px;
+    font-weight: bold;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 2px rgba(0,0,0,0.85), inset 0 1px 0 rgba(255,255,255,0.14);
+  }
+  .key-alpha:active { transform: translateY(1.5px); box-shadow: none; }
+
+  .tactile-box {
+    border: 1.5px solid #f1f5f9;
+    padding: 1px 4px;
+    border-radius: 1px;
+    line-height: 1;
+    display: inline-block;
+  }
+  .ovfy-lbl { font-size: 8px; line-height: 1; letter-spacing: 0.2px; }
+  .ovfy-tri { font-size: 10px; line-height: 1; margin-top: 1px; }
+  .clr-lbl { font-size: 11px; }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <button class="tbtn" onclick="loadDemoRoute()">DEMO ROUTE</button>
+  <button class="tbtn" onclick="document.getElementById('navFile').click()">LOAD NAVDATA (.JS/.JSON)</button>
+  <button class="tbtn" onclick="showDbInfo()">DB STATUS</button>
+  <input type="file" id="navFile" accept=".js,.json" style="display:none" onchange="handleFileUpload(event)">
+</div>
+
+<div class="mcdu-case">
+  <div class="dzus d-tl"></div><div class="dzus d-tr"></div>
+  <div class="dzus d-bl"></div><div class="dzus d-br"></div>
+
+  <div class="screen-housing">
+    <div class="lsk-col">
+      <div class="lsk-wrap"><div class="lsk-btn" onclick="pressLSK('1L')"></div><div class="lsk-tick"></div></div>
+      <div class="lsk-wrap"><div class="lsk-btn" onclick="pressLSK('2L')"></div><div class="lsk-tick"></div></div>
+      <div class="lsk-wrap"><div class="lsk-btn" onclick="pressLSK('3L')"></div><div class="lsk-tick"></div></div>
+      <div class="lsk-wrap"><div class="lsk-btn" onclick="pressLSK('4L')"></div><div class="lsk-tick"></div></div>
+      <div class="lsk-wrap"><div class="lsk-btn" onclick="pressLSK('5L')"></div><div class="lsk-tick"></div></div>
+      <div class="lsk-wrap"><div class="lsk-btn" onclick="pressLSK('6L')"></div><div class="lsk-tick"></div></div>
+    </div>
+
+    <div class="lcd" id="crtScreen"></div>
+
+    <div class="lsk-col">
+      <div class="lsk-wrap"><div class="lsk-tick"></div><div class="lsk-btn" onclick="pressLSK('1R')"></div></div>
+      <div class="lsk-wrap"><div class="lsk-tick"></div><div class="lsk-btn" onclick="pressLSK('2R')"></div></div>
+      <div class="lsk-wrap"><div class="lsk-tick"></div><div class="lsk-btn" onclick="pressLSK('3R')"></div></div>
+      <div class="lsk-wrap"><div class="lsk-tick"></div><div class="lsk-btn" onclick="pressLSK('4R')"></div></div>
+      <div class="lsk-wrap"><div class="lsk-tick"></div><div class="lsk-btn" onclick="pressLSK('5R')"></div></div>
+      <div class="lsk-wrap"><div class="lsk-tick"></div><div class="lsk-btn" onclick="pressLSK('6R')"></div></div>
+    </div>
+  </div>
+
+  <div class="deck">
+    <div class="fn-grid">
+      <div class="key-rect" onclick="setPage('DIR')">DIR</div>
+      <div class="key-rect" onclick="setPage('PROG')">PROG</div>
+      <div class="key-rect" onclick="setPage('PERF')">PERF</div>
+      <div class="key-rect" onclick="setPage('INIT')">INIT</div>
+      <div class="key-rect" onclick="setPage('DATA')">DATA</div>
+      <div class="key-rect"></div>
+      <div class="brt-rocker">
+        <div class="brt-half" onclick="adjustBrt(0.1)">BRT</div>
+        <div class="brt-half" onclick="adjustBrt(-0.1)">DIM</div>
+      </div>
+
+      <div class="key-rect" onclick="setPage('FPLN')">F-PLN</div>
+      <div class="key-rect" onclick="setPage('RADNAV')">RAD<br>NAV</div>
+      <div class="key-rect" onclick="setPage('FUEL')">FUEL<br>PRED</div>
+      <div class="key-rect" onclick="setPage('SECFPLN')">SEC<br>F-PLN</div>
+      <div class="key-rect" onclick="setPage('ATCCOMM')">ATC<br>COMM</div>
+      <div class="key-rect" onclick="setPage('MENU')">MCDU<br>MENU</div>
+    </div>
+
+    <div class="lower-split">
+      <div class="left-zone">
+        <div class="airport-slew">
+          <div class="key-rect" onclick="jumpAirport()">AIR<br>PORT</div>
+          <div class="key-rect" style="visibility:hidden"></div>
+          <div class="key-rect" onclick="slew('LEFT')"><span class="arrow-txt">&larr;</span></div>
+          <div class="key-rect" onclick="slew('UP')"><span class="arrow-txt">&uarr;</span></div>
+          <div class="key-rect" onclick="slew('RIGHT')"><span class="arrow-txt">&rarr;</span></div>
+          <div class="key-rect" onclick="slew('DOWN')"><span class="arrow-txt">&darr;</span></div>
+        </div>
+
+        <div class="numpad">
+          <div class="key-round" onclick="typeChar('1')">1</div>
+          <div class="key-round" onclick="typeChar('2')">2</div>
+          <div class="key-round" onclick="typeChar('3')">3</div>
+          <div class="key-round" onclick="typeChar('4')">4</div>
+          <div class="key-round" onclick="typeChar('5')">5</div>
+          <div class="key-round" onclick="typeChar('6')">6</div>
+          <div class="key-round" onclick="typeChar('7')">7</div>
+          <div class="key-round" onclick="typeChar('8')">8</div>
+          <div class="key-round" onclick="typeChar('9')">9</div>
+          <div class="key-round" onclick="typeChar('.')">.</div>
+          <div class="key-round" onclick="typeChar('0')">0</div>
+          <div class="key-round" style="font-size:11px" onclick="toggleSign()">+/-</div>
+        </div>
+      </div>
+
+      <div class="alpha-grid">
+        <div class="key-alpha" onclick="typeChar('A')">A</div>
+        <div class="key-alpha" onclick="typeChar('B')">B</div>
+        <div class="key-alpha" onclick="typeChar('C')">C</div>
+        <div class="key-alpha" onclick="typeChar('D')">D</div>
+        <div class="key-alpha" onclick="typeChar('E')"><span class="tactile-box">E</span></div>
+
+        <div class="key-alpha" onclick="typeChar('F')">F</div>
+        <div class="key-alpha" onclick="typeChar('G')">G</div>
+        <div class="key-alpha" onclick="typeChar('H')">H</div>
+        <div class="key-alpha" onclick="typeChar('I')">I</div>
+        <div class="key-alpha" onclick="typeChar('J')">J</div>
+
+        <div class="key-alpha" onclick="typeChar('K')">K</div>
+        <div class="key-alpha" onclick="typeChar('L')">L</div>
+        <div class="key-alpha" onclick="typeChar('M')">M</div>
+        <div class="key-alpha" onclick="typeChar('N')"><span class="tactile-box">N</span></div>
+        <div class="key-alpha" onclick="typeChar('O')">O</div>
+
+        <div class="key-alpha" onclick="typeChar('P')">P</div>
+        <div class="key-alpha" onclick="typeChar('Q')">Q</div>
+        <div class="key-alpha" onclick="typeChar('R')">R</div>
+        <div class="key-alpha" onclick="typeChar('S')"><span class="tactile-box">S</span></div>
+        <div class="key-alpha" onclick="typeChar('T')">T</div>
+
+        <div class="key-alpha" onclick="typeChar('U')">U</div>
+        <div class="key-alpha" onclick="typeChar('V')">V</div>
+        <div class="key-alpha" onclick="typeChar('W')"><span class="tactile-box">W</span></div>
+        <div class="key-alpha" onclick="typeChar('X')">X</div>
+        <div class="key-alpha" onclick="typeChar('Y')">Y</div>
+
+        <div class="key-alpha" onclick="typeChar('Z')">Z</div>
+        <div class="key-alpha" onclick="typeChar('/')">/</div>
+        <div class="key-alpha clr-lbl" onclick="typeChar(' ')">SP</div>
+        <div class="key-alpha" onclick="typeChar('&Delta;')"><span class="ovfy-lbl">OVFY</span><span class="ovfy-tri">&Delta;</span></div>
+        <div class="key-alpha clr-lbl" onclick="pressCLR()">CLR</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Regional External Navdata Files -->
+<script>
+  window.NAVDATA_REGIONS = window.NAVDATA_REGIONS || {};
+</script>
+<script src="navdata_rp.js"></script>
+<script src="navdata_in.js"></script>
+<script src="navdata_custom.js"></script>
+
+<script>
+  const BASE_NAVDATA = {
+    airports: {
+      "RPLL": { name: "MANILA", elev: 75, rwys: { "06": { ils: "109.10", crs: "062", sids: ["OLIV1A", "LUB1A"] }, "24": { ils: "111.50", crs: "242", sids: ["OLIV2B", "LUB2B"] }, "13": { ils: "", crs: "133", sids: ["LUB1C"] }, "31": { ils: "110.30", crs: "313", sids: ["OLIV3D"] } } },
+      "RPVM": { name: "MACTAN-CEBU", elev: 31, rwys: { "04": { ils: "110.90", crs: "042", stars: ["MCT1A", "ROXA1A"] }, "22": { ils: "109.50", crs: "222", stars: ["MCT2B", "ROXA2B"] } } }
+    },
+    waypoints: {
+      "OLIVA": { lat: "1415.2N", lon: "12055.0E" },
+      "LUB": { lat: "1351.0N", lon: "12007.8E" },
+      "ROXAS": { lat: "1135.4N", lon: "12245.1E" },
+      "MCT": { lat: "1018.5N", lon: "12358.8E" }
+    }
+  };
+
+  let NAVDB = { airports: {}, waypoints: {} };
+
+  function rebuildNavDB() {
+    NAVDB = {
+      airports: JSON.parse(JSON.stringify(BASE_NAVDATA.airports)),
+      waypoints: JSON.parse(JSON.stringify(BASE_NAVDATA.waypoints))
+    };
+    if (window.NAVDATA_REGIONS) {
+      Object.values(window.NAVDATA_REGIONS).forEach(reg => {
+        if (reg.airports) Object.assign(NAVDB.airports, reg.airports);
+        if (reg.waypoints) Object.assign(NAVDB.waypoints, reg.waypoints);
+      });
+    }
+    try {
+      const saved = localStorage.getItem("mcdu_custom_navdata");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.airports) Object.assign(NAVDB.airports, parsed.airports);
+        if (parsed.waypoints) Object.assign(NAVDB.waypoints, parsed.waypoints);
+      }
+    } catch (e) {}
+  }
+  rebuildNavDB();
+
+  let state = {
+    page: "ACSTATUS",
+    subPage: 0,
+    scratchpad: "",
+    brightness: 1.0,
+    activeDb: 0,
+    from: "", to: "", altn: "",
+    fltNbr: "", costIndex: "", crzFl: "", crzTemp: "",
+    zfw: "", zfwcg: "", blockFuel: "",
+    v1: "", vr: "", v2: "", flaps: "", ths: "", flexTemp: "",
+    depRwy: "", depSid: "",
+    arrRwy: "", arrStar: "",
+    ilsFreq: "", ilsCrs: "",
+    vor1: "", vor2: "",
+    fpln: [], secFpln: [],
+    scrollIdx: 0, revIdx: null, rwyMode: "DEP",
+    dirTarget: ""
+  };
+
+  function setPage(p) {
+    state.page = p;
+    state.subPage = 0;
+    state.scrollIdx = 0;
+    render();
+  }
+
+  function adjustBrt(delta) {
+    state.brightness = Math.min(1.0, Math.max(0.35, state.brightness + delta));
+    document.getElementById("crtScreen").style.opacity = state.brightness;
+  }
+
+  function typeChar(ch) {
+    const errs = ["CLR", "NOT IN DATA BASE", "FORMAT ERROR", "IRS ALIGNED", "NAVDATA LOADED", "REGION DB LOADED", "LOAD ERROR"];
+    if (errs.includes(state.scratchpad) || state.scratchpad.startsWith("DB:")) {
+      state.scratchpad = "";
+    }
+    if (state.scratchpad.length < 22) state.scratchpad += ch;
+    render();
+  }
+
+  function toggleSign() {
+    if (state.scratchpad === "CLR") state.scratchpad = "";
+    if (state.scratchpad.startsWith("-")) state.scratchpad = "+" + state.scratchpad.slice(1);
+    else if (state.scratchpad.startsWith("+")) state.scratchpad = "-" + state.scratchpad.slice(1);
+    else state.scratchpad = "-" + state.scratchpad;
+    render();
+  }
+
+  function pressCLR() {
+    if (state.scratchpad.length > 0 && state.scratchpad !== "CLR") {
+      if (state.scratchpad.includes("ERROR") || state.scratchpad.includes("DATA BASE")) state.scratchpad = "";
+      else state.scratchpad = state.scratchpad.slice(0, -1);
+    } else if (state.scratchpad === "CLR") {
+      state.scratchpad = "";
+    } else {
+      state.scratchpad = "CLR";
+    }
+    render();
+  }
+
+  function slew(dir) {
+    if (dir === "LEFT" || dir === "RIGHT") {
+      if (state.page === "INIT") { state.subPage = state.subPage === 0 ? 1 : 0; render(); }
+      else if (state.page === "PERF") { state.subPage = (state.subPage + 1) % 3; render(); }
+    } else if (dir === "UP") {
+      if (state.page === "FPLN" && state.scrollIdx > 0) { state.scrollIdx--; render(); }
+    } else if (dir === "DOWN") {
+      if (state.page === "FPLN" && state.scrollIdx < Math.max(0, state.fpln.length - 4)) { state.scrollIdx++; render(); }
+    }
+  }
+
+  function jumpAirport() {
+    if (state.page === "FPLN" && state.fpln.length > 0) {
+      state.scrollIdx = state.scrollIdx === 0 ? Math.max(0, state.fpln.length - 4) : 0;
+      render();
+    }
+  }
+
+  function buildFlightPlan(orig, dest) {
+    state.from = orig;
+    state.to = dest;
+    state.depRwy = "";
+    state.depSid = "";
+    state.arrRwy = "";
+    state.arrStar = "";
+    state.fpln = [
+      { id: orig, spd: "---", alt: String(NAVDB.airports[orig]?.elev || 50), isApt: true },
+      { id: "---F-PLN DISCONTINUITY---", isDisc: true },
+      { id: dest, spd: "---", alt: String(NAVDB.airports[dest]?.elev || 50), isApt: true }
+    ];
+    if (NAVDB.airports[dest]) {
+      const rwys = Object.keys(NAVDB.airports[dest].rwys || {});
+      if (rwys.length > 0 && NAVDB.airports[dest].rwys[rwys[0]].ils) {
+        state.ilsFreq = NAVDB.airports[dest].rwys[rwys[0]].ils;
+        state.ilsCrs = NAVDB.airports[dest].rwys[rwys[0]].crs;
+      }
+    }
+  }
+
+  function loadDemoRoute() {
+    buildFlightPlan("RPLL", "RPVM");
+    state.fltNbr = "PAL1845";
+    state.costIndex = "25";
+    state.crzFl = "330";
+    state.crzTemp = "-41";
+    state.zfw = "58.4";
+    state.zfwcg = "27.5";
+    state.blockFuel = "6.8";
+    state.v1 = "138"; state.vr = "142"; state.v2 = "146";
+    state.flaps = "1"; state.ths = "UP0.4";
+    state.flexTemp = "62";
+    state.depRwy = "24"; state.depSid = "OLIV2B";
+    state.arrRwy = "04"; state.arrStar = "MCT1A";
+    state.fpln = [
+      { id: "RPLL24", spd: "146", alt: "75", isApt: true },
+      { id: "OLIVA", spd: "250", alt: "9500", proc: "OLIV2B" },
+      { id: "LUB", spd: "290", alt: "FL240" },
+      { id: "ROXAS", spd: "M.78", alt: "FL330" },
+      { id: "MCT", spd: "240", alt: "5000", proc: "MCT1A" },
+      { id: "RPVM04", spd: "136", alt: "31", isApt: true }
+    ];
+    state.page = "FPLN";
+    state.scratchpad = "";
+    render();
+  }
+
+  function getTow() {
+    const z = parseFloat(state.zfw);
+    const f = parseFloat(state.blockFuel);
+    if (!isNaN(z) && !isNaN(f)) return (z + f - 0.2).toFixed(1);
+    return "---.-";
+  }
+
+  function pressLSK(key) {
+    const sp = state.scratchpad.trim();
+
+    if (state.page === "ACSTATUS") {
+      if (key === "3L") { state.activeDb = state.activeDb === 0 ? 1 : 0; render(); }
+      return;
+    }
+    if (state.page === "MENU") {
+      if (key === "1L") setPage("INIT");
+      return;
+    }
+    if (state.page === "DATA") {
+      if (key === "4L") setPage("ACSTATUS");
+      return;
+    }
+    if (state.page === "INIT") {
+      if (state.subPage === 0) {
+        if (key === "1R" && sp.includes("/")) {
+          const [o, d] = sp.split("/");
+          if (o.length === 4 && d.length === 4) { buildFlightPlan(o, d); state.scratchpad = ""; }
+          else state.scratchpad = "FORMAT ERROR";
+        } else if (key === "2L" && sp) { state.altn = sp; state.scratchpad = ""; }
+        else if (key === "3L" && sp) { state.fltNbr = sp; state.scratchpad = ""; }
+        else if (key === "5L" && sp) { state.costIndex = sp; state.scratchpad = ""; }
+        else if (key === "6L" && sp) { state.crzFl = sp.replace("FL", ""); state.scratchpad = ""; }
+        else if (key === "3R") { state.scratchpad = "IRS ALIGNED"; }
+        else if (key === "6R" && sp) { state.crzTemp = sp; state.scratchpad = ""; }
+      } else {
+        if (key === "1R" && sp.includes("/")) {
+          const [z, cg] = sp.split("/");
+          state.zfw = z; state.zfwcg = cg; state.scratchpad = "";
+        } else if (key === "2R" && sp) { state.blockFuel = sp; state.scratchpad = ""; }
+      }
+      render(); return;
+    }
+    if (state.page === "PERF") {
+      if (key === "6R") { state.subPage = (state.subPage + 1) % 3; render(); return; }
+      if (key === "6L" && state.subPage > 0) { state.subPage--; render(); return; }
+      if (state.subPage === 0) {
+        if (key === "1L" && sp) { state.v1 = sp; state.scratchpad = ""; }
+        else if (key === "2L" && sp) { state.vr = sp; state.scratchpad = ""; }
+        else if (key === "3L" && sp) { state.v2 = sp; state.scratchpad = ""; }
+        else if (key === "3R" && sp.includes("/")) {
+          const [f, t] = sp.split("/");
+          state.flaps = f; state.ths = t; state.scratchpad = "";
+        } else if (key === "4R" && sp) { state.flexTemp = sp; state.scratchpad = ""; }
+      }
+      render(); return;
+    }
+    if (state.page === "RADNAV") {
+      if (key === "1L" && sp) { state.vor1 = sp; state.scratchpad = ""; }
+      else if (key === "1R" && sp) { state.vor2 = sp; state.scratchpad = ""; }
+      else if (key === "3L" && sp) { state.ilsFreq = sp; state.scratchpad = ""; }
+      else if (key === "4L" && sp) { state.ilsCrs = sp; state.scratchpad = ""; }
+      render(); return;
+    }
+    if (state.page === "DIR") {
+      const map = { "1L":0, "2L":1, "3L":2, "4L":3, "5L":4 };
+      if (key === "1L" && sp) {
+        const idx = state.fpln.findIndex(w => w.id === sp);
+        if (idx > 0) {
+          state.fpln.splice(1, idx - 1);
+          state.scratchpad = "";
+          setPage("FPLN");
+        } else {
+          state.scratchpad = "NOT IN DATA BASE";
+        }
+      } else if (map[key] !== undefined && !sp) {
+        const w = state.fpln[map[key] + 1];
+        if (w && !w.isDisc && !w.isApt) {
+          state.fpln.splice(1, map[key]);
+          setPage("FPLN");
+        }
+      }
+      render(); return;
+    }
+    if (state.page === "SECFPLN") {
+      if (key === "1L") { state.secFpln = JSON.parse(JSON.stringify(state.fpln)); state.scratchpad = "SEC COPIED"; }
+      else if (key === "2L" && state.secFpln.length > 0) { state.fpln = JSON.parse(JSON.stringify(state.secFpln)); setPage("FPLN"); }
+      render(); return;
+    }
+    if (state.page === "FPLN") {
+      const rowMap = { "1L":0, "2L":1, "3L":2, "4L":3, "5L":4, "1R":0, "2R":1, "3R":2, "4R":3, "5R":4 };
+      if (rowMap[key] !== undefined) {
+        const idx = state.scrollIdx + rowMap[key];
+        if (idx < state.fpln.length) {
+          if (key.endsWith("L")) {
+            if (sp === "CLR") {
+              if (!state.fpln[idx].isApt) state.fpln.splice(idx, 1);
+              state.scratchpad = "";
+            } else if (sp.length > 0) {
+              state.fpln.splice(idx, 0, { id: sp, spd: "250", alt: "FL180" });
+              state.scratchpad = "";
+            } else {
+              state.revIdx = idx;
+              state.page = "LATREV";
+            }
+          } else if (key.endsWith("R") && !state.fpln[idx].isDisc) {
+            state.revIdx = idx;
+            state.page = "VERTREV";
+          }
+        }
+      }
+      render(); return;
+    }
+    if (state.page === "LATREV") {
+      const wpt = state.fpln[state.revIdx];
+      if (key === "6L") { setPage("FPLN"); return; }
+      if (key === "1L" && wpt && wpt.id.startsWith(state.from)) { state.rwyMode = "DEP"; state.page = "RWYSEL"; }
+      else if (key === "1R" && wpt && wpt.id.startsWith(state.to)) { state.rwyMode = "ARR"; state.page = "RWYSEL"; }
+      else if (key === "3R" && sp) {
+        state.fpln.splice(state.revIdx + 1, 0, { id: sp, spd: "280", alt: "FL250" });
+        state.scratchpad = "";
+        setPage("FPLN");
+      } else if (key === "5R" && sp) {
+        state.fpln.splice(state.revIdx + 1, 0, { id: sp, spd: "290", alt: "FL310", airway: "W9" });
+        state.scratchpad = "";
+        setPage("FPLN");
+      }
+      render(); return;
+    }
+    if (state.page === "RWYSEL") {
+      if (key === "6L") { state.page = "LATREV"; render(); return; }
+      const aptCode = state.rwyMode === "DEP" ? state.from : state.to;
+      const apt = NAVDB.airports[aptCode];
+      if (apt && apt.rwys) {
+        const rwyKeys = Object.keys(apt.rwys);
+        const map = { "1L":0, "2L":1, "3L":2, "4L":3, "5L":4 };
+        if (map[key] !== undefined && rwyKeys[map[key]]) {
+          const chosenRwy = rwyKeys[map[key]];
+          if (state.rwyMode === "DEP") {
+            state.depRwy = chosenRwy;
+            state.depSid = "";
+            state.fpln[0].id = state.from + chosenRwy;
+          } else {
+            state.arrRwy = chosenRwy;
+            state.arrStar = "";
+            state.fpln[state.fpln.length - 1].id = state.to + chosenRwy;
+            if (apt.rwys[chosenRwy].ils) {
+              state.ilsFreq = apt.rwys[chosenRwy].ils;
+              state.ilsCrs = apt.rwys[chosenRwy].crs;
+            }
+          }
+          state.page = "PROCSEL";
+        }
+      }
+      render(); return;
+    }
+    if (state.page === "PROCSEL") {
+      if (key === "6L") { state.page = "RWYSEL"; render(); return; }
+      if (key === "6R") { setPage("FPLN"); return; }
+      const aptCode = state.rwyMode === "DEP" ? state.from : state.to;
+      const rwy = state.rwyMode === "DEP" ? state.depRwy : state.arrRwy;
+      const rwyObj = NAVDB.airports[aptCode]?.rwys?.[rwy];
+      const procs = state.rwyMode === "DEP" ? (rwyObj?.sids || []) : (rwyObj?.stars || []);
+      const map = { "1L":0, "2L":1, "3L":2, "4L":3, "5L":4 };
+      if (map[key] !== undefined && procs[map[key]]) {
+        const chosenProc = procs[map[key]];
+        const exitFix = chosenProc.slice(0, 4);
+        if (state.rwyMode === "DEP") {
+          state.depSid = chosenProc;
+          state.fpln.splice(1, 0, { id: exitFix, spd: "250", alt: "10000", proc: chosenProc });
+        } else {
+          state.arrStar = chosenProc;
+          state.fpln.splice(state.fpln.length - 1, 0, { id: exitFix, spd: "220", alt: "4000", proc: chosenProc });
+        }
+        setPage("FPLN");
+      }
+      render(); return;
+    }
+    if (state.page === "VERTREV") {
+      const wpt = state.fpln[state.revIdx];
+      if (key === "6L") { setPage("FPLN"); return; }
+      if (key === "3L" && sp && wpt) { wpt.spd = sp; state.scratchpad = ""; }
+      else if (key === "3R" && sp && wpt) { wpt.alt = sp; state.scratchpad = ""; }
+      render(); return;
+    }
+  }
+
+  function rowHTML(lLbl, rLbl, lVal, rVal, lCol="g", rCol="g") {
+    return `
+      <div class="row-pair">
+        <div class="lbl-row"><span class="w">${lLbl}</span><span class="w">${rLbl}</span></div>
+        <div class="val-row"><span class="${lCol}">${lVal}</span><span class="${rCol}">${rVal}</span></div>
+      </div>`;
+  }
+
+  function render() {
+    const crt = document.getElementById("crtScreen");
+    let title = "";
+    let rows = "";
+
+    if (state.page === "ACSTATUS") {
+      title = `<span style="flex:1;text-align:center" class="w">A320-200</span>`;
+      const db1 = state.activeDb === 0 ? `<span class="c">08SEP-05OCT</span>` : `<span class="dim">&larr;08SEP-05OCT</span>`;
+      const db2 = state.activeDb === 1 ? `<span class="c">11AUG-07SEP</span>` : `<span class="dim">&larr;11AUG-07SEP</span>`;
+      rows += rowHTML("&nbsp;ENG", "", "LEAP-1A26", "", "g", "g");
+      rows += rowHTML("&nbsp;ACTIVE NAV DATA BASE", "", db1, state.activeDb === 0 ? "AIRAC" : "", "c", "g");
+      rows += rowHTML("&nbsp;SECOND NAV DATA BASE", "", db2, state.activeDb === 1 ? "AIRAC" : "", "dim", "g");
+      rows += rowHTML("", "", "", "", "w", "w");
+      rows += rowHTML("CHG CODE", "IDLE/PERF", "[&nbsp;&nbsp;]", "+0.0/+0.0", "w", "g");
+      rows += rowHTML("&nbsp;SOFTWARE", "", "", "STATUS/XLOAD&gt;", "dim", "dim");
+    }
+    else if (state.page === "MENU") {
+      title = `<span class="w">MCDU MENU</span><span class="w"></span>`;
+      rows += rowHTML("", "", "&lt;FMGC (REQ)", "SELECT&gt;", "g", "w");
+      rows += rowHTML("", "", "&lt;ACARS", "", "w", "w");
+      rows += rowHTML("", "", "&lt;AIDS", "", "w", "w");
+      rows += rowHTML("", "", "&lt;CFDS", "", "w", "w");
+      rows += rowHTML("", "", "", "", "w", "w");
+      rows += rowHTML("", "", "", "RETURN&gt;", "w", "w");
+    }
+    else if (state.page === "DATA") {
+      title = `<span class="w">DATA INDEX</span><span class="w">1/2</span>`;
+      rows += rowHTML("", "", "&lt;POSITION MONITOR", "", "w", "w");
+      rows += rowHTML("", "", "&lt;IRS MONITOR", "", "w", "w");
+      rows += rowHTML("", "", "&lt;GPS MONITOR", "", "w", "w");
+      rows += rowHTML("", "", "&lt;A/C STATUS", "", "c", "w");
+      rows += rowHTML("", "", "&lt;CLOSEST AIRPORTS", "", "w", "w");
+      rows += rowHTML("", "", "&lt;EQUITIME POINT", "", "w", "w");
+    }
+    else if (state.page === "INIT") {
+      if (state.subPage === 0) {
+        title = `<span class="w">INIT</span><span class="w">1/2 &rarr;</span>`;
+        const ft = (state.from && state.to) ? `${state.from}/${state.to}` : "____/____";
+        rows += rowHTML("CO RTE", "FROM/TO", "----------", ft, "c", state.from ? "c" : "a");
+        rows += rowHTML("ALTN/CO RTE", "INIT", state.altn || "----", "REQUEST*", "c", "a");
+        rows += rowHTML("FLT NBR", "", state.fltNbr || "________", "ALIGN IRS&gt;", "c", "a");
+        rows += rowHTML("LAT", "LONG", "1430.5N", "12101.2E", "g", "g");
+        rows += rowHTML("COST INDEX", "WIND", state.costIndex || "___", "TRIP WIND&gt;", "c", "w");
+        rows += rowHTML("CRZ FL/TEMP", "TROPO", `${state.crzFl ? "FL"+state.crzFl : "_____"} / ${state.crzTemp || "---"}`, "36090", "c", "c");
+      } else {
+        title = `<span class="w">INIT</span><span class="w">&larr; 2/2</span>`;
+        const tow = getTow();
+        const lw = tow !== "---.-" ? (parseFloat(tow) - 2.4).toFixed(1) : "---.-";
+        rows += rowHTML("TAXI", "ZFW/ZFWCG", "0.2", `${state.zfw || "___._"}/${state.zfwcg || "__._"}`, "c", state.zfw ? "c" : "a");
+        rows += rowHTML("TRIP/TIME", "BLOCK", "2.4/0058", state.blockFuel || "__._", "g", state.blockFuel ? "c" : "a");
+        rows += rowHTML("RTE RSV/%", "FUEL PLANNING", "0.2/5.0", "LOAD*", "c", "a");
+        rows += rowHTML("ALTN/TIME", "TOW/LW", "1.1/0028", `${tow}/${lw}`, "g", "g");
+        rows += rowHTML("FINAL/TIME", "EXTRA/TIME", "1.0/0030", "1.9/0045", "c", "g");
+        rows += rowHTML("MIN DEST FOB", "", "2.1", "", "g", "g");
+      }
+    }
+    else if (state.page === "FPLN") {
+      title = `<span class="w">F-PLN</span><span class="w">${state.fltNbr || "A320"}</span>`;
+      for (let i = 0; i < 5; i++) {
+        const idx = state.scrollIdx + i;
+        const w = state.fpln[idx];
+        if (!w) rows += rowHTML("", "", "", "", "w", "w");
+        else if (w.isDisc) rows += rowHTML("", "", w.id, "", "w", "w");
+        else {
+          const col = i === 0 ? "w" : "g";
+          const topLbl = i === 0 ? "FROM" : (w.proc || w.airway || "");
+          rows += rowHTML(topLbl, "SPD/ALT", w.id, `${w.spd}/${w.alt}`, col, "m");
+        }
+      }
+      rows += rowHTML("DEST", "DIST/EFOB", state.to || "----", "298 / 4.2", "w", "g");
+    }
+    else if (state.page === "LATREV") {
+      const w = state.fpln[state.revIdx] || { id: "WPT" };
+      title = `<span class="w">LAT REV FROM</span><span class="g">${w.id}</span>`;
+      rows += rowHTML("", "", w.id.startsWith(state.from) ? "&lt;DEPARTURE" : "", w.id.startsWith(state.to) ? "ARRIVAL&gt;" : "", "c", "c");
+      rows += rowHTML("", "", "&lt;OFFSET", "LL XING/INCR/NO", "w", "w");
+      rows += rowHTML("", "NEXT WPT", "&lt;HOLD", "[    ]", "w", "c");
+      rows += rowHTML("", "", "&lt;ENABLE ALTN", "NEW DEST", "w", "w");
+      rows += rowHTML("", "", "", "AIRWAYS&gt;", "w", "c");
+      rows += rowHTML("", "", "&lt;RETURN", "", "w", "w");
+    }
+    else if (state.page === "RWYSEL") {
+      const aptCode = state.rwyMode === "DEP" ? state.from : state.to;
+      const apt = NAVDB.airports[aptCode];
+      title = `<span class="w">${aptCode} ${state.rwyMode} RWYS</span><span class="g">${apt ? apt.name.slice(0,11) : ""}</span>`;
+      const rwys = apt && apt.rwys ? Object.keys(apt.rwys) : [];
+      for (let i = 0; i < 5; i++) {
+        if (rwys[i]) {
+          const r = rwys[i];
+          const info = apt.rwys[r].ils ? `ILS ${apt.rwys[r].ils}` : `CRS ${apt.rwys[r].crs}`;
+          rows += rowHTML("", "", `&lt;RWY ${r}`, info, "c", "g");
+        } else rows += rowHTML("", "", "", "", "w", "w");
+      }
+      rows += rowHTML("", "", "&lt;RETURN", "", "w", "w");
+    }
+    else if (state.page === "PROCSEL") {
+      const aptCode = state.rwyMode === "DEP" ? state.from : state.to;
+      const rwy = state.rwyMode === "DEP" ? state.depRwy : state.arrRwy;
+      const rwyObj = NAVDB.airports[aptCode]?.rwys?.[rwy];
+      const procs = state.rwyMode === "DEP" ? (rwyObj?.sids || []) : (rwyObj?.stars || []);
+      const pType = state.rwyMode === "DEP" ? "SIDS" : "STARS";
+      title = `<span class="w">${aptCode}${rwy} ${pType}</span><span class="g">AVAIL</span>`;
+      for (let i = 0; i < 5; i++) {
+        if (procs[i]) {
+          rows += rowHTML("", "", `&lt;${procs[i]}`, "SELECT", "c", "g");
+        } else if (i === 0) {
+          rows += rowHTML("", "", "NO PROC IN DB", "", "dim", "w");
+        } else {
+          rows += rowHTML("", "", "", "", "w", "w");
+        }
+      }
+      rows += rowHTML("", "", "&lt;RETURN", "INSERT*&gt;", "w", "a");
+    }
+    else if (state.page === "VERTREV") {
+      const w = state.fpln[state.revIdx] || { id: "WPT", spd: "---", alt: "---" };
+      title = `<span class="w">VERT REV AT</span><span class="g">${w.id}</span>`;
+      rows += rowHTML("EFOB", "EXTRA", "5.4", "1.8", "g", "g");
+      rows += rowHTML("CLB SPD LIM", "", "250/10000", "", "m", "w");
+      rows += rowHTML("SPD CSTR", "ALT CSTR", w.spd, w.alt, "m", "m");
+      rows += rowHTML("MACH/START WPT", "", ".78/---", "", "c", "w");
+      rows += rowHTML("", "", "", "WIND&gt;", "w", "w");
+      rows += rowHTML("", "", "&lt;RETURN", "", "w", "w");
+    }
+    else if (state.page === "PERF") {
+      if (state.subPage === 0) {
+        title = `<span class="w">TAKE OFF</span><span class="g">RWY ${state.depRwy || "--"}</span>`;
+        rows += rowHTML("V1", "FLP RETR", state.v1 || "___", "F=148", "a", "g");
+        rows += rowHTML("VR", "SLT RETR", state.vr || "___", "S=192", "a", "g");
+        rows += rowHTML("V2", "FLAPS/THS", state.v2 || "___", `${state.flaps || "_"}/${state.ths || "____"}`, "a", "c");
+        rows += rowHTML("TRANS ALT", "FLEX TO TEMP", "11000", state.flexTemp ? `[${state.flexTemp}&deg;]` : "[  ]", "c", "c");
+        rows += rowHTML("THR RED/ACC", "ENG OUT ACC", "1575/3075", "1575", "c", "c");
+        rows += rowHTML("", "NEXT", "", "PHASE&gt;", "w", "w");
+      } else if (state.subPage === 1) {
+        title = `<span class="w">CLB / CRZ</span><span class="g">MANAGED</span>`;
+        rows += rowHTML("ACT MODE", "CI", "ECON", state.costIndex || "25", "g", "c");
+        rows += rowHTML("MANAGED", "EXPEDITE", "290 / .78", "250 / .76", "m", "g");
+        rows += rowHTML("PRED TO", "UTC / DIST", `FL${state.crzFl || "330"}`, "0142 / 94", "g", "g");
+        rows += rowHTML("OPT FL", "REC MAX", "FL354", "FL378", "g", "g");
+        rows += rowHTML("", "", "", "", "w", "w");
+        rows += rowHTML("PREV", "NEXT", "&lt;PHASE", "PHASE&gt;", "w", "w");
+      } else {
+        title = `<span class="w">APPR</span><span class="g">ILS ${state.arrRwy || "--"}</span>`;
+        rows += rowHTML("QNH", "FINAL", "1013", `ILS${state.arrRwy || "--"}`, "c", "g");
+        rows += rowHTML("TEMP", "MDA / BARO", "28&deg;", "230", "c", "c");
+        rows += rowHTML("MAG WIND", "VAPP", "040&deg;/08", "136", "c", "g");
+        rows += rowHTML("TRANS ALT", "VLS", "11000", "131", "c", "g");
+        rows += rowHTML("LDG CONF", "", "CONF FULL", "", "c", "w");
+        rows += rowHTML("PREV", "", "&lt;PHASE", "", "w", "w");
+      }
+    }
+    else if (state.page === "RADNAV") {
+      title = `<span class="w">RAD NAV</span><span class="w"></span>`;
+      rows += rowHTML("VOR1/FREQ", "FREQ/VOR2", state.vor1 || "MNL/113.80", state.vor2 || "114.30/MCT", "c", "c");
+      rows += rowHTML("CRS", "CRS", "242", "042", "c", "c");
+      rows += rowHTML("ILS /FREQ", "", state.ilsFreq ? `ICBA/${state.ilsFreq}` : "____/___.__", "", "c", "w");
+      rows += rowHTML("CRS", "", state.ilsCrs || "___", "", "c", "w");
+      rows += rowHTML("ADF1/FREQ", "FREQ/ADF2", "[  ]/[   .]", "[   .]/[  ]", "c", "c");
+      rows += rowHTML("", "", "", "", "w", "w");
+    }
+    else if (state.page === "PROG") {
+      title = `<span class="w">PROG</span><span class="g">${state.fltNbr || "A320"}</span>`;
+      rows += rowHTML("CRZ", "OPT / REC MAX", `FL${state.crzFl || "330"}`, "FL354 / FL378", "c", "g");
+      rows += rowHTML("REPORT", "", "", "POSITION&gt;", "w", "w");
+      rows += rowHTML("UPDATE AT", "", "[    ]", "", "c", "w");
+      rows += rowHTML("BRG / DIST", "TO", "142&deg; / 298", state.to || "----", "g", "g");
+      rows += rowHTML("PREDICTIVE", "GPS", "GPS PRIMARY", "HIGH", "g", "g");
+      rows += rowHTML("REQUIRED", "ESTIMATED", "0.30NM", "0.04NM", "c", "g");
+    }
+    else if (state.page === "DIR") {
+      title = `<span class="w">DIR TO</span><span class="w"></span>`;
+      rows += rowHTML("WAYPOINT", "", "[     ]", "", "a", "w");
+      for (let i = 1; i <= 4; i++) {
+        const w = state.fpln[i];
+        rows += rowHTML("", "", w && !w.isDisc ? `&lt;${w.id}` : "", "", "c", "w");
+      }
+      rows += rowHTML("", "", "DIR TO", "WITH ABEAM&gt;", "w", "w");
+    }
+    else if (state.page === "FUEL") {
+      const tow = getTow();
+      title = `<span class="w">FUEL PRED</span><span class="g">${state.fltNbr || "A320"}</span>`;
+      rows += rowHTML("AT", "EFOB / UTC", state.to || "DEST", "4.2 / 0215", "g", "g");
+      rows += rowHTML("ALTN", "EFOB / UTC", state.altn || "----", "3.1 / 0245", "c", "g");
+      rows += rowHTML("GW / CG", "FOB", `${tow} / 27.5`, state.blockFuel || "6.8", "g", "c");
+      rows += rowHTML("RTE RSV/%", "CRZ TEMP", "0.2 / 5.0", `${state.crzTemp || "-41"}&deg;`, "c", "c");
+      rows += rowHTML("FINAL/TIME", "EXTRA/TIME", "1.0 / 0030", "1.9 / 0045", "c", "g");
+      rows += rowHTML("", "", "", "", "w", "w");
+    }
+    else if (state.page === "SECFPLN") {
+      title = `<span class="w">SEC INDEX</span><span class="w"></span>`;
+      rows += rowHTML("", "", "&lt;COPY ACTIVE", "SEC F-PLN&gt;", "c", "w");
+      rows += rowHTML("", "", state.secFpln.length ? "&lt;ACTIVATE SEC" : "", "PERF&gt;", "a", "w");
+      rows += rowHTML("", "", "&lt;DELETE SEC", "INIT&gt;", "w", "w");
+      rows += rowHTML("", "", "", "", "w", "w");
+      rows += rowHTML("", "", "", "", "w", "w");
+      rows += rowHTML("", "", "", "", "w", "w");
+    }
+    else {
+      title = `<span class="w">${state.page}</span><span class="w"></span>`;
+      rows += rowHTML("", "", "SYSTEM READY", "", "g", "w");
+      rows += rowHTML("", "", "", "", "w", "w");
+      rows += rowHTML("", "", "", "", "w", "w");
+      rows += rowHTML("", "", "", "", "w", "w");
+      rows += rowHTML("", "", "", "", "w", "w");
+      rows += rowHTML("", "", "", "", "w", "w");
+    }
+
+    crt.innerHTML = `
+      <div class="title-row">${title}</div>
+      ${rows}
+      <div class="scratch-row"><span class="w">${state.scratchpad}</span><span class="w"></span></div>
+    `;
+  }
+
+  function handleFileUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      const txt = evt.target.result;
+      try {
+        if (file.name.endsWith(".json")) {
+          const obj = JSON.parse(txt);
+          localStorage.setItem("mcdu_custom_navdata", JSON.stringify(obj));
+          rebuildNavDB();
+          state.scratchpad = "NAVDATA LOADED";
+        } else {
+          const s = document.createElement("script");
+          s.textContent = txt;
+          document.body.appendChild(s);
+          rebuildNavDB();
+          state.scratchpad = "REGION DB LOADED";
+        }
+      } catch (err) {
+        state.scratchpad = "LOAD ERROR";
+      }
+      render();
+    };
+    reader.readAsText(file);
+  }
+
+  function showDbInfo() {
+    const count = Object.keys(NAVDB.airports).length;
+    state.scratchpad = `DB: ${count} AIRPORTS`;
+    render();
+  }
+
+  render();
+</script>
+</body>
+</html>
