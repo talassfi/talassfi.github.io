@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>A320 Thales MCDU Trainer</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
+  body {
+    background: #12151a;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 8px;
+    color: #fff;
+  }
+  .top-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .top-bar button {
+    background: #2b3544;
+    color: #d8e2ef;
+    border: 1px solid #4c5c73;
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .top-bar button:active { background: #3f4e63; }
+
+  .mcdu-bezel {
+    width: 100%;
+    max-width: 440px;
+    background: linear-gradient(145deg, #5d7084, #4c5d70);
+    border-radius: 14px;
+    padding: 12px 10px 16px 10px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.75), inset 0 1px 2px rgba(255,255,255,0.25);
+    border: 2px solid #354250;
+    position: relative;
+  }
+  .dzus-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 6px 6px 6px;
+  }
+  .dzus {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #f5f7fa, #aeb8c4);
+    border: 1px solid #2d3742;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.5);
+  }
+
+  .upper-section {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+  .lsk-col {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 28px 0 18px 0;
+    width: 34px;
+  }
+  .lsk-btn {
+    height: 24px;
+    background: #23282e;
+    border: 1px solid #121518;
+    border-radius: 3px;
+    box-shadow: 0 2px 2px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .lsk-btn:active { transform: translateY(1px); background: #181c20; }
+  .lsk-bar {
+    width: 16px;
+    height: 2.5px;
+    background: #eef2f6;
+  }
+
+  .crt-housing {
+    flex: 1;
+    background: #14171a;
+    border-radius: 10px;
+    padding: 8px;
+    border: 3px solid #2c3540;
+    box-shadow: inset 0 4px 12px rgba(0,0,0,0.9);
+  }
+  .crt-screen {
+    background: #0c0e10;
+    height: 274px;
+    border-radius: 4px;
+    padding: 6px 8px;
+    font-family: "Courier New", Courier, monospace;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    letter-spacing: 0.3px;
+    overflow: hidden;
+  }
+  .title-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    line-height: 1.1;
+    margin-bottom: 2px;
+  }
+  .row-pair {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.05;
+  }
+  .lbl-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    min-height: 11px;
+  }
+  .val-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13.5px;
+    min-height: 15px;
+  }
+  .scratch-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    min-height: 16px;
+    border-top: 1px solid #1b2026;
+    padding-top: 2px;
+  }
+
+  .w { color: #f2f5f8; }
+  .g { color: #24e04b; }
+  .c { color: #19d4e6; }
+  .a { color: #f5a623; }
+  .m { color: #e84ce8; }
+  .dim { color: #8c96a0; }
+
+  .keypad-area {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .func-top-wrap {
+    display: flex;
+    gap: 6px;
+  }
+  .func-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 5px;
+  }
+  .brt-rocker {
+    width: 44px;
+    display: flex;
+    flex-direction: column;
+    background: #1e2328;
+    border-radius: 4px;
+    border: 1px solid #111417;
+    overflow: hidden;
+  }
+  .brt-rocker button {
+    flex: 1;
+    background: #252b31;
+    color: #eef2f6;
+    border: none;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .brt-rocker button:first-child { border-bottom: 1px solid #121518; }
+  .brt-rocker button:active { background: #181c20; }
+
+  .lower-split {
+    display: flex;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .left-pad {
+    width: 37%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .slew-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+  .num-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 2px;
+  }
+  .alpha-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+  }
+
+  .key {
+    background: #252b31;
+    color: #f2f5f8;
+    border: 1px solid #121518;
+    border-radius: 4px;
+    box-shadow: 0 2px 2px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.14);
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0;
+  }
+  .key:active { transform: translateY(1px); background: #171b1f; }
+  .f-key { height: 31px; font-size: 9.5px; line-height: 1.05; }
+  .a-key { height: 34px; font-size: 14px; }
+  .n-key {
+    aspect-ratio: 1 / 1;
+    border-radius: 50%;
+    font-size: 14px;
+    max-height: 36px;
+    margin: auto;
+    width: 100%;
+  }
+  .tactile {
+    border: 1.5px solid #e6ebf0;
+    padding: 1px 3px;
+    line-height: 1;
+    border-radius: 2px;
+  }
+  .ovfy-lbl { font-size: 7.5px; line-height: 1; }
+  .ovfy-tri { font-size: 10px; line-height: 1; }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <button onclick="loadDemoRoute()">DEMO ROUTE</button>
+  <button onclick="document.getElementById('navFileInput').click()">LOAD NAVDATA</button>
+  <button onclick="showDbInfo()">DB STATUS</button>
+  <input type="file" id="navFileInput" accept=".js,.json" style="display:none" onchange="handleFileUpload(event)">
+</div>
+
+<div class="mcdu-bezel">
+  <div class="dzus-row"><div class="dzus"></div><div class="dzus"></div></div>
+
+  <div class="upper-section">
+    <div class="lsk-col">
+      <button class="lsk-btn" onclick="pressLSK('1L')"><span class="lsk-bar"></span></button>
+      <button class="lsk-btn" onclick="pressLSK('2L')"><span class="lsk-bar"></span></button>
+      <button class="lsk-btn" onclick="pressLSK('3L')"><span class="lsk-bar"></span></button>
+      <button class="lsk-btn" onclick="pressLSK('4L')"><span class="lsk-bar"></span></button>
+      <button class="lsk-btn" onclick="pressLSK('5L')"><span class="lsk-bar"></span></button>
+      <button class="lsk-btn" onclick="pressLSK('6L')"><span class="lsk-bar"></span></button>
+    </div>
+
+    <div class="crt-housing">
+      <div class="crt-screen" id="crtScreen"></div>
+    </div>
+
+    <div class="lsk-col">
+      <button class="lsk-btn" onclick="pressLSK('1R')"><span class="lsk-bar"></span></button>
+      <button class="lsk-btn" onclick="pressLSK('2R')"><span class="lsk-bar"></span></button>
+      <button class="lsk-btn" onclick="pressLSK('3R')"><span class="lsk-bar"></span></button>
+      <button class="lsk-btn" onclick="pressLSK('4R')"><span class="lsk-bar"></span></button>
+      <button class="lsk-btn" onclick="pressLSK('5R')"><span class="lsk-bar"></span></button>
+      <button class="lsk-btn" onclick="pressLSK('6R')"><span class="lsk-bar"></span></button>
+    </div>
+  </div>
+
+  <div class="keypad-area">
+    <div class="func-top-wrap">
+      <div class="func-grid">
+        <button class="key f-key" onclick="setPage('DIR')">DIR</button>
+        <button class="key f-key" onclick="setPage('PROG')">PROG</button>
+        <button class="key f-key" onclick="setPage('PERF')">PERF</button>
+        <button class="key f-key" onclick="setPage('INIT')">INIT</button>
+        <button class="key f-key" onclick="setPage('DATA')">DATA</button>
+        <button class="key f-key" onclick="setPage('ACSTATUS')"></button>
+
+        <button class="key f-key" onclick="setPage('FPLN')">F-PLN</button>
+        <button class="key f-key" onclick="setPage('RADNAV')">RAD<br>NAV</button>
+        <button class="key f-key" onclick="setPage('FUEL')">FUEL<br>PRED</button>
+        <button class="key f-key" onclick="setPage('SECFPLN')">SEC<br>F-PLN</button>
+        <button class="key f-key" onclick="setPage('ATCCOMM')">ATC<br>COMM</button>
+        <button class="key f-key" onclick="setPage('MENU')">MCDU<br>MENU</button>
+      </div>
+      <div class="brt-rocker">
+        <button onclick="adjustBrt(0.12)">BRT</button>
+        <button onclick="adjustBrt(-0.12)">DIM</button>
+      </div>
+    </div>
+
+    <div class="lower-split">
+      <div class="left-pad">
+        <div class="slew-grid">
+          <button class="key f-key" onclick="jumpAirport()">AIR<br>PORT</button>
+          <div></div>
+          <button class="key f-key" onclick="slew('LEFT')">&larr;</button>
+          <button class="key f-key" onclick="slew('UP')">&uarr;</button>
+          <button class="key f-key" onclick="slew('RIGHT')">&rarr;</button>
+          <button class="key f-key" onclick="slew('DOWN')">&darr;</button>
+        </div>
+
+        <div class="num-grid">
+          <button class="key n-key" onclick="typeChar('1')">1</button>
+          <button class="key n-key" onclick="typeChar('2')">2</button>
+          <button class="key n-key" onclick="typeChar('3')">3</button>
+          <button class="key n-key" onclick="typeChar('4')">4</button>
+          <button class="key n-key" onclick="typeChar('5')">5</button>
+          <button class="key n-key" onclick="typeChar('6')">6</button>
+          <button class="key n-key" onclick="typeChar('7')">7</button>
+          <button class="key n-key" onclick="typeChar('8')">8</button>
+          <button class="key n-key" onclick="typeChar('9')">9</button>
+          <button class="key n-key" onclick="typeChar('.')">.</button>
+          <button class="key n-key" onclick="typeChar('0')">0</button>
+          <button class="key n-key" onclick="toggleSign()">+/-</button>
+        </div>
+      </div>
+
+      <div class="alpha-grid">
+        <button class="key a-key" onclick="typeChar('A')">A</button>
+        <button class="key a-key" onclick="typeChar('B')">B</button>
+        <button class="key a-key" onclick="typeChar('C')">C</button>
+        <button class="key a-key" onclick="typeChar('D')">D</button>
+        <button class="key a-key" onclick="typeChar('E')"><span class="tactile">E</span></button>
+
+        <button class="key a-key" onclick="typeChar('F')">F</button>
+        <button class="key a-key" onclick="typeChar('G')">G</button>
+        <button class="key a-key" onclick="typeChar('H')">H</button>
+        <button class="key a-key" onclick="typeChar('I')">I</button>
+        <button class="key a-key" onclick="typeChar('J')">J</button>
+
+        <button class="key a-key" onclick="typeChar('K')">K</button>
+        <button class="key a-key" onclick="typeChar('L')">L</button>
+        <button class="key a-key" onclick="typeChar('M')">M</button>
+        <button class="key a-key" onclick="typeChar('N')"><span class="tactile">N</span></button>
+        <button class="key a-key" onclick="typeChar('O')">O</button>
+
+        <button class="key a-key" onclick="typeChar('P')">P</button>
+        <button class="key a-key" onclick="typeChar('Q')">Q</button>
+        <button class="key a-key" onclick="typeChar('R')">R</button>
+        <button class="key a-key" onclick="typeChar('S')"><span class="tactile">S</span></button>
+        <button class="key a-key" onclick="typeChar('T')">T</button>
+
+        <button class="key a-key" onclick="typeChar('U')">U</button>
+        <button class="key a-key" onclick="typeChar('V')">V</button>
+        <button class="key a-key" onclick="typeChar('W')"><span class="tactile">W</span></button>
+        <button class="key a-key" onclick="typeChar('X')">X</button>
+        <button class="key a-key" onclick="typeChar('Y')">Y</button>
+
+        <button class="key a-key" onclick="typeChar('Z')">Z</button>
+        <button class="key a-key" onclick="typeChar('/')">/</button>
+        <button class="key a-key" onclick="typeChar(' ')">SP</button>
+        <button class="key a-key" onclick="typeChar('&Delta;')"><span class="ovfy-lbl">OVFY</span><span class="ovfy-tri">&Delta;</span></button>
+        <button class="key a-key" onclick="pressCLR()">CLR</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="navdata_rp.js"></script>
+<script src="navdata_in.js"></script>
+<script src="navdata_custom.js"></script>
+<script src="fmgc.js"></script>
+</body>
+</html>
