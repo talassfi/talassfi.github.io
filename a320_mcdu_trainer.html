@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Airbus A320 MCDU Trainer (Thales / Honeywell Style)</title>
+<style>
+  :root {
+    --bezel-bg: #3e4b59;
+    --bezel-dark: #252e38;
+    --bezel-light: #556677;
+    --key-bg: #1e2226;
+    --key-border: #0e1012;
+    --key-highlight: #3a4149;
+    --crt-bg: #040608;
+    --crt-white: #f2f5f8;
+    --crt-green: #22e559;
+    --crt-cyan: #24d8f0;
+    --crt-amber: #ffaa1d;
+    --crt-magenta: #f042d8;
+    --crt-yellow: #f5e642;
+    --annun-off: #121518;
+    --backlight: #ff9d3b;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  body {
+    margin: 0;
+    padding: 16px;
+    background-color: #111418;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: #fff;
+  }
+
+  .mcdu-chassis {
+    width: 470px;
+    max-width: 100%;
+    background: linear-gradient(145deg, #475666 0%, #374350 50%, #2b3540 100%);
+    border-radius: 14px;
+    padding: 16px 18px 22px 18px;
+    box-shadow:
+      0 20px 50px rgba(0, 0, 0, 0.85),
+      inset 0 2px 2px rgba(255, 255, 255, 0.2),
+      inset 0 -3px 6px rgba(0, 0, 0, 0.6);
+    border: 2px solid #222931;
+    position: relative;
+  }
+
+  /* Dzus Fasteners */
+  .dzus {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #667585, #1f252c);
+    border: 1px solid #14181d;
+    position: absolute;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.8), 0 1px 1px rgba(255,255,255,0.15);
+  }
+  .dzus::after {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 2px;
+    width: 12px;
+    height: 2px;
+    background: #111519;
+    transform: rotate(-35deg);
+  }
+  .dzus.tl { top: 10px; left: 10px; }
+  .dzus.tr { top: 10px; right: 10px; }
+  .dzus.bl { bottom: 10px; left: 10px; }
+  .dzus.br { bottom: 10px; right: 10px; }
+
+  /* Top Display Section */
+  .display-section {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+    margin-bottom: 12px;
+  }
+
+  .lsk-col {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 26px 0 18px 0;
+  }
+
+  .lsk-btn {
+    width: 34px;
+    height: 23px;
+    background: linear-gradient(180deg, #2d3339 0%, #191c20 100%);
+    border: 1px solid #0b0d0f;
+    border-radius: 3px;
+    box-shadow: 0 3px 0 #0d0f12, inset 0 1px 0 rgba(255,255,255,0.2);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .lsk-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #0d0f12;
+  }
+  .lsk-btn::after {
+    content: '';
+    width: 16px;
+    height: 2px;
+    background: #e8edf2;
+    box-shadow: 0 0 3px rgba(255,255,255,0.4);
+  }
+
+  /* CRT Screen Housing */
+  .crt-bezel {
+    flex: 1;
+    background: #1a1e24;
+    padding: 10px;
+    border-radius: 8px;
+    box-shadow:
+      inset 0 4px 10px rgba(0, 0, 0, 0.9),
+      0 1px 0 rgba(255, 255, 255, 0.15);
+    border: 2px solid #121519;
+  }
+
+  .crt-screen {
+    background-color: var(--crt-bg);
+    background-image: radial-gradient(rgba(20, 35, 50, 0.25) 1px, transparent 0);
+    background-size: 3px 3px;
+    border-radius: 5px;
+    padding: 8px 10px;
+    height: 292px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-family: 'Courier New', Courier, 'Lucida Console', monospace;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.95);
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Subtle CRT scanline */
+  .crt-screen::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%);
+    background-size: 100% 4px;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .mcdu-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    min-height: 18px;
+    line-height: 1.05;
+    white-space: pre;
+    z-index: 1;
+  }
+
+  .row-title {
+    font-size: 16px;
+    color: var(--crt-white);
+    margin-bottom: 2px;
+  }
+
+  .row-label {
+    font-size: 11.5px;
+    color: var(--crt-white);
+    opacity: 0.92;
+  }
+
+  .row-data {
+    font-size: 15.5px;
+    color: var(--crt-cyan);
+    margin-bottom: 2px;
+  }
+
+  .row-scratchpad {
+    font-size: 15.5px;
+    color: var(--crt-white);
+    border-top: 1px solid rgba(255,255,255,0.08);
+    padding-top: 2px;
+    min-height: 20px;
+  }
+
+  .c-white { color: var(--crt-white); }
+  .c-green { color: var(--crt-green); }
+  .c-cyan { color: var(--crt-cyan); }
+  .c-amber { color: var(--crt-amber); }
+  .c-magenta { color: var(--crt-magenta); }
+  .c-yellow { color: var(--crt-yellow); }
+
+  /* Annunciator Strip below screen */
+  .annunciator-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #161a1f;
+    border: 1px solid #0c0e11;
+    border-radius: 4px;
+    padding: 4px 10px;
+    margin-bottom: 12px;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.8);
+  }
+
+  .annun-light {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    padding: 2px 6px;
+    border-radius: 2px;
+    background: var(--annun-off);
+    color: #2f363d;
+    border: 1px solid #0b0d0f;
+    text-align: center;
+    min-width: 54px;
+  }
+  .annun-light.active-amber {
+    color: #ffae19;
+    text-shadow: 0 0 6px rgba(255, 174, 25, 0.85);
+    border-color: #4d3300;
+  }
+  .annun-light.active-white {
+    color: #ffffff;
+    text-shadow: 0 0 6px rgba(255, 255, 255, 0.85);
+    border-color: #4a5560;
+  }
+  .annun-light.active-green {
+    color: #29e866;
+    text-shadow: 0 0 6px rgba(41, 232, 102, 0.85);
+    border-color: #0e4a22;
+  }
+
+  .brt-dim-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .brt-label {
+    font-size: 9px;
+    color: #d8e0e8;
+    font-weight: 700;
+    line-height: 1;
+    text-align: center;
+  }
+  .rocker-btn {
+    width: 24px;
+    height: 20px;
+    background: #23282e;
+    border: 1px solid #0c0e11;
+    color: #e6ecf2;
+    font-size: 11px;
+    font-weight: bold;
+    border-radius: 3px;
+    cursor: pointer;
+    box-shadow: 0 2px 0 #0c0e11;
+  }
+  .rocker-btn:active {
+    transform: translateY(1px);
+  }
+
+  /* Function Keys Block */
+  .func-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .mcdu-key {
+    background: linear-gradient(180deg, #2b3036 0%, #191c20 100%);
+    border: 1px solid #0a0c0e;
+    border-radius: 4px;
+    color: #f3f6f9;
+    font-family: Arial, Helvetica, sans-serif;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow:
+      0 3px 0 #0b0d0f,
+      inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0;
+    transition: transform 0.04s;
+  }
+  .mcdu-key:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #0b0d0f;
+  }
+
+  .fn-key {
+    height: 31px;
+    font-size: 10.5px;
+    line-height: 1.05;
+    letter-spacing: 0.3px;
+  }
+  .fn-key.active-page {
+    border-color: #6b7d90;
+    box-shadow: 0 3px 0 #0b0d0f, inset 0 0 6px rgba(255, 190, 90, 0.35);
+    color: #ffd280;
+  }
+
+  /* Lower Keypad Layout: Left Numpad+Arrows + Right Alpha */
+  .lower-keypad {
+    display: grid;
+    grid-template-columns: 148px 1fr;
+    gap: 10px;
+  }
+
+  /* Left side: Slew arrows + Numpad */
+  .left-pad {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .nav-arrows {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+
+  .arrow-key {
+    height: 30px;
+    font-size: 13px;
+  }
+
+  .numpad-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .num-key {
+    height: 34px;
+    font-size: 15px;
+  }
+
+  /* Right side: 5x6 Alpha Grid */
+  .alpha-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+
+  .alpha-key {
+    height: 34px;
+    font-size: 14.5px;
+  }
+
+  .alpha-key.special-sm {
+    font-size: 10.5px;
+  }
+
+  /* Top Helper Bar for Pilots */
+  .helper-bar {
+    width: 470px;
+    max-width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 12px;
+    color: #9fb0c2;
+  }
+  .helper-btn {
+    background: #252e38;
+    border: 1px solid #3e4b59;
+    color: #d6e2ee;
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .helper-btn:hover {
+    background: #323e4b;
+  }
+</style>
+</head>
+<body>
+
+<div class="helper-bar">
+  <span><strong>A320 FMGC / MCDU</strong> — THALES REV 2</span>
+  <div>
+    <button class="helper-btn" onclick="loadSampleSetup()">LOAD DEMO ROUTE (RPLL-RPVM)</button>
+    <button class="helper-btn" onclick="resetMcdu()">RESET</button>
+  </div>
+</div>
+
+<div class="mcdu-chassis">
+  <div class="dzus tl"></div>
+  <div class="dzus tr"></div>
+  <div class="dzus bl"></div>
+  <div class="dzus br"></div>
+
+  <!-- DISPLAY & LSKs -->
+  <div class="display-section">
+    <div class="lsk-col">
+      <button class="lsk-btn" onclick="pressLSK('L1')" title="LSK 1L"></button>
+      <button class="lsk-btn" onclick="pressLSK('L2')" title="LSK 2L"></button>
+      <button class="lsk-btn" onclick="pressLSK('L3')" title="LSK 3L"></button>
+      <button class="lsk-btn" onclick="pressLSK('L4')" title="LSK 4L"></button>
+      <button class="lsk-btn" onclick="pressLSK('L5')" title="LSK 5L"></button>
+      <button class="lsk-btn" onclick="pressLSK('L6')" title="LSK 6L"></button>
+    </div>
+
+    <div class="crt-bezel">
+      <div class="crt-screen" id="crtScreen">
+        <!-- Rendered dynamically via JS -->
+      </div>
+    </div>
+
+    <div class="lsk-col">
+      <button class="lsk-btn" onclick="pressLSK('R1')" title="LSK 1R"></button>
+      <button class="lsk-btn" onclick="pressLSK('R2')" title="LSK 2R"></button>
+      <button class="lsk-btn" onclick="pressLSK('R3')" title="LSK 3R"></button>
+      <button class="lsk-btn" onclick="pressLSK('R4')" title="LSK 4R"></button>
+      <button class="lsk-btn" onclick="pressLSK('R5')" title="LSK 5R"></button>
+      <button class="lsk-btn" onclick="pressLSK('R6')" title="LSK 6R"></button>
+    </div>
+  </div>
+
+  <!-- ANNUNCIATORS & BRT/DIM -->
+  <div class="annunciator-bar">
+    <div class="annun-light" id="annunFail">FAIL</div>
+    <div class="annun-light active-white" id="annunFmgc">FMGC</div>
+    <div class="annun-light" id="annunMcdu">MCDU<br>MENU</div>
+    <div class="annun-light" id="annunFm1">FM1</div>
+    <div class="annun-light" id="annunInd">IND</div>
+    <div class="annun-light" id="annunRdy">RDY</div>
+    <div class="brt-dim-group">
+      <button class="rocker-btn" onclick="adjustBrightness(-0.12)" title="DIM">-</button>
+      <div class="brt-label">BRT<br>DIM</div>
+      <button class="rocker-btn" onclick="adjustBrightness(0.12)" title="BRT">+</button>
+    </div>
+  </div>
+
+  <!-- FUNCTION KEYS -->
+  <div class="func-grid">
+    <button class="mcdu-key fn-key" id="key-DIR" onclick="setPage('DIR')">DIR</button>
+    <button class="mcdu-key fn-key" id="key-PROG" onclick="setPage('PROG')">PROG</button>
+    <button class="mcdu-key fn-key" id="key-PERF" onclick="setPage('PERF')">PERF</button>
+    <button class="mcdu-key fn-key" id="key-INIT" onclick="setPage('INIT')">INIT</button>
+    <button class="mcdu-key fn-key" id="key-DATA" onclick="setPage('DATA')">DATA</button>
+    <button class="mcdu-key fn-key" disabled style="opacity:0.45; cursor:default;"></button>
+
+    <button class="mcdu-key fn-key" id="key-FPLN" onclick="setPage('FPLN')">F-PLN</button>
+    <button class="mcdu-key fn-key" id="key-RADNAV" onclick="setPage('RADNAV')">RAD<br>NAV</button>
+    <button class="mcdu-key fn-key" id="key-FUELPRED" onclick="setPage('FUELPRED')">FUEL<br>PRED</button>
+    <button class="mcdu-key fn-key" id="key-SECFPLN" onclick="setPage('SECFPLN')">SEC<br>F-PLN</button>
+    <button class="mcdu-key fn-key" id="key-ATSU" onclick="setPage('ATSU')">ATC<br>COMM</button>
+    <button class="mcdu-key fn-key" id="key-MENU" onclick="setPage('MENU')">MCDU<br>MENU</button>
+  </div>
+
+  <!-- LOWER KEYPAD -->
+  <div class="lower-keypad">
+    <!-- LEFT: SLEW & NUMPAD -->
+    <div class="left-pad">
+      <div class="nav-arrows">
+        <button class="mcdu-key arrow-key" onclick="pressNav('LEFT')">&#8592;</button>
+        <button class="mcdu-key arrow-key" onclick="pressNav('UP')">&#8593;</button>
+        <button class="mcdu-key arrow-key" onclick="pressNav('RIGHT')">&#8594;</button>
+        <button class="mcdu-key arrow-key" onclick="pressNav('DOWN')">&#8595;</button>
+      </div>
+      <div class="numpad-grid">
+        <button class="mcdu-key num-key" onclick="typeChar('1')">1</button>
+        <button class="mcdu-key num-key" onclick="typeChar('2')">2</button>
+        <button class="mcdu-key num-key" onclick="typeChar('3')">3</button>
+        <button class="mcdu-key num-key" onclick="typeChar('4')">4</button>
+        <button class="mcdu-key num-key" onclick="typeChar('5')">5</button>
+        <button class="mcdu-key num-key" onclick="typeChar('6')">6</button>
+        <button class="mcdu-key num-key" onclick="typeChar('7')">7</button>
+        <button class="mcdu-key num-key" onclick="typeChar('8')">8</button>
+        <button class="mcdu-key num-key" onclick="typeChar('9')">9</button>
+        <button class="mcdu-key num-key" onclick="typeChar('.')">.</button>
+        <button class="mcdu-key num-key" onclick="typeChar('0')">0</button>
+        <button class="mcdu-key num-key" onclick="togglePlusMinus()">+/-</button>
+      </div>
+    </div>
+
+    <!-- RIGHT: ALPHA KEYPAD -->
+    <div class="alpha-grid">
+      <button class="mcdu-key alpha-key" onclick="typeChar('A')">A</button>
+      <button class="mcdu-key alpha-key" onclick="typeChar('B')">B</button>
+      <button class="mcdu-key alpha-key" onclick="typeChar('C')">C</button>
+      <button class="mcdu-key alpha-key" onclick="typeChar('D')">D</button>
+      <button class="mcdu-key alpha-key" onclick="typeChar('E')">E</button>
+
+      <button class="mcdu-key alpha-key" onclick="typeChar('F')">F</button>
+      <button class="mcdu-key alpha-key" onclick="typeChar('G')">G</button>
+      <button class="mcdu-key alpha-key" onclick="typeChar('H')">H</button>
+      <button class="mcdu-key alpha-key" onclick="typeChar('I')">I</button>
+      <button class="mcdu-key alpha-key" onclick="typeChar('J')">J</button>
+
+      <button class="mcdu-key alpha-key" onclick="typeChar('K')">K</button>
+      <button class="mcdu-key alpha-key" onclick="typeChar('L')">L</button>
+      <button class="mcdu-key alpha-key" onclick="typeChar('M')">M</button>
+      <button class="mcdu-key alpha-key" onclick="typeChar('N')">N</button>
+      <button class="mcdu-key alpha-key" onclick="typeChar('O')">O</button>
+
+      <button class="mcdu-key alpha-key" onclick="typeChar('P')">P</button>
+      <button class="mcdu-key alpha-key" onclick="typeChar('Q')">Q</button>
+      <button class="mcdu-key alpha-key" onclick="typeChar('R')">R</button>
+      <button class="mcdu-key alpha-key" onclick="typeChar('S')">S</button>
+      <button class="mcdu-key alpha-key" onclick="typeChar('T')">T</button>
+
+      <button class="mcdu-key alpha-key" onclick="typeChar('U')">U</button>
+      <button class="mcdu-key alpha-key" onclick="typeChar('V')">V</button>
+      <button class="mcdu-key alpha-key" onclick="typeChar('W')">W</button>
+      <button class="mcdu-key alpha-key" onclick="typeChar('X')">X</button>
+      <button class="mcdu-key alpha-key" onclick="typeChar('Y')">Y</button>
+
+      <button class="mcdu-key alpha-key" onclick="typeChar('Z')">Z</button>
+      <button class="mcdu-key alpha-key" onclick="typeChar('/')">/</button>
+      <button class="mcdu-key alpha-key special-sm" onclick="typeChar(' ')">SP</button>
+      <button class="mcdu-key alpha-key special-sm" onclick="pressOvfy()">OVFY</button>
+      <button class="mcdu-key alpha-key special-sm" onclick="pressClr()">CLR</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const initialState = () => ({
+    page: 'INIT',
+    subPage: 1,
+    brightness: 1.0,
+    scratchpad: '',
+    isMessage: false,
+    irsAligned: false,
+    coRte: '----------',
+    fromTo: '____/____',
+    altn: '----',
+    fltNbr: '________',
+    costIndex: '---',
+    crzFl: '-----',
+    crzTemp: '---',
+    tropo: '36090',
+    gndTemp: '---',
+    zfw: '___._',
+    zfwcg: '__._',
+    blockFuel: '__._',
+    v1: '___',
+    vr: '___',
+    v2: '___',
+    flapsThs: '1/UP0.0',
+    flexTemp: '[  ]',
+    transAlt: '11000',
+    thrRedAcc: '1500/1500',
+    vor1: '---.--',
+    crs1: '---',
+    ilsFreq: '---.--',
+    ilsCrs: '---',
+    adf1: '----.-',
+    vor2: '---.--',
+    crs2: '---',
+    waypoints: [],
+    fplnScroll: 0,
+    secWaypoints: [],
+    activeNavDb: '12DEC-08JAN',
+    secondNavDb: '14NOV-11DEC'
+  });
+
+  let state = initialState();
+
+  function showMessage(msg) {
+    state.scratchpad = msg;
+    state.isMessage = true;
+    render();
+  }
+
+  function typeChar(ch) {
+    if (state.isMessage) {
+      state.scratchpad = '';
+      state.isMessage = false;
+    }
+    if (state.scratchpad.length < 22) {
+      state.scratchpad += ch;
+    }
+    render();
+  }
+
+  function togglePlusMinus() {
+    if (state.isMessage) {
+      state.scratchpad = '-';
+      state.isMessage = false;
+      render();
+      return;
+    }
+    if (state.scratchpad.endsWith('-')) {
+      state.scratchpad = state.scratchpad.slice(0, -1) + '+';
+    } else if (state.scratchpad.endsWith('+')) {
+      state.scratchpad = state.scratchpad.slice(0, -1) + '-';
+    } else {
+      state.scratchpad += '-';
+    }
+    render();
+  }
+
+  function pressOvfy() {
+    if (state.isMessage) {
+      state.scratchpad = '';
+      state.isMessage = false;
+    }
+    if (!state.scratchpad.includes('Δ')) {
+      state.scratchpad += 'Δ';
+    }
+    render();
+  }
+
+  function pressClr() {
+    if (state.isMessage) {
+      state.scratchpad = '';
+      state.isMessage = false;
+    } else if (state.scratchpad.length > 0) {
+      state.scratchpad = state.scratchpad.slice(0, -1);
+    } else {
+      state.scratchpad = 'CLR';
+    }
+    render();
+  }
+
+  function adjustBrightness(delta) {
+    state.brightness = Math.min(1.15, Math.max(0.35, state.brightness + delta));
+    document.getElementById('crtScreen').style.filter = `brightness(${state.brightness})`;
+  }
+
+  function setPage(pageName) {
+    state.page = pageName;
+    state.subPage = 1;
+    state.fplnScroll = 0;
+    document.querySelectorAll('.fn-key').forEach(btn => btn.classList.remove('active-page'));
+    const activeBtn = document.getElementById('key-' + pageName);
+    if (activeBtn) activeBtn.classList.add('active-page');
+    render();
+  }
+
+  function pressNav(dir) {
+    if (dir === 'LEFT' || dir === 'RIGHT') {
+      if (state.page === 'INIT' || state.page === 'PERF' || state.page === 'DATA') {
+        state.subPage = state.subPage === 1 ? 2 : 1;
+      }
+    } else if (dir === 'UP') {
+      if (state.page === 'FPLN' && state.fplnScroll > 0) {
+        state.fplnScroll--;
+      }
+    } else if (dir === 'DOWN') {
+      if (state.page === 'FPLN' && state.fplnScroll < Math.max(0, state.waypoints.length - 4)) {
+        state.fplnScroll++;
+      }
+    }
+    render();
+  }
+
+  function consumeScratchpad() {
+    if (state.isMessage) {
+      state.scratchpad = '';
+      state.isMessage = false;
+      return '';
+    }
+    const val = state.scratchpad.trim();
+    state.scratchpad = '';
+    return val;
+  }
+
+  function pressLSK(key) {
+    const sp = consumeScratchpad();
+
+    if (state.page === 'INIT') {
+      if (state.subPage === 1) {
+        if (key === 'L1' && sp) {
+          state.coRte = sp.toUpperCase();
+        } else if (key === 'R1' && sp) {
+          if (sp.includes('/') && sp.length === 9) {
+            state.fromTo = sp.toUpperCase();
+            const [dep, arr] = state.fromTo.split('/');
+            state.waypoints = [
+              { name: dep, spdAlt: '---/   180', dist: '0', active: true },
+              { name: 'F-PLN DISCONTINUITY', isDiscont: true },
+              { name: arr, spdAlt: '---/   150', dist: '312', active: false }
+            ];
+            showMessage('ALIGN IRS');
+          } else {
+            showMessage('FORMAT ERROR');
+          }
+        } else if (key === 'L2' && sp) {
+          state.altn = sp.toUpperCase();
+        } else if (key === 'R2' && sp) {
+          state.fltNbr = sp.toUpperCase();
+        } else if (key === 'R3') {
+          state.irsAligned = true;
+          showMessage('IRS ALIGNED');
+        } else if (key === 'L5' && sp) {
+          const ci = parseInt(sp, 10);
+          if (!isNaN(ci) && ci >= 0 && ci <= 999) {
+            state.costIndex = String(ci);
+          } else {
+            showMessage('ENTRY OUT OF RANGE');
+          }
+        } else if (key === 'L6' && sp) {
+          const flMatch = sp.replace('FL', '');
+          const fl = parseInt(flMatch, 10);
+          if (!isNaN(fl) && fl > 0 && fl <= 410) {
+            state.crzFl = 'FL' + String(fl).padStart(3, '0');
+            state.crzTemp = '-' + Math.round(fl * 0.14) + '°';
+          } else {
+            showMessage('FORMAT ERROR');
+          }
+        } else if (key === 'R6' && sp) {
+          state.tropo = sp;
+        }
+      } else {
+        // INIT B (Fuel & Weights)
+        if (key === 'R1' && sp) {
+          if (sp.includes('/')) {
+            const [z, cg] = sp.split('/');
+            state.zfw = parseFloat(z).toFixed(1);
+            state.zfwcg = parseFloat(cg).toFixed(1);
+          } else {
+            showMessage('FORMAT ERROR');
+          }
+        } else if (key === 'R2' && sp) {
+          const bf = parseFloat(sp);
+          if (!isNaN(bf)) {
+            state.blockFuel = bf.toFixed(1);
+          } else {
+            showMessage('FORMAT ERROR');
+          }
+        }
+      }
+    } else if (state.page === 'PERF') {
+      if (key === 'L1') {
+        if (sp) state.v1 = sp;
+        else if (state.v1 === '___') state.v1 = '138';
+      } else if (key === 'L2') {
+        if (sp) state.vr = sp;
+        else if (state.vr === '___') state.vr = '141';
+      } else if (key === 'L3') {
+        if (sp) state.v2 = sp;
+        else if (state.v2 === '___') state.v2 = '145';
+      } else if (key === 'L4' && sp) {
+        state.transAlt = sp;
+      } else if (key === 'L5' && sp) {
+        state.thrRedAcc = sp;
+      } else if (key === 'R3' && sp) {
+        state.flapsThs = sp.toUpperCase();
+      } else if (key === 'R4' && sp) {
+        state.flexTemp = 'F' + sp.replace('F', '');
+      }
+    } else if (state.page === 'FPLN') {
+      const idxMap = { L1: 0, L2: 1, L3: 2, L4: 3, L5: 4 };
+      if (key in idxMap) {
+        const targetIdx = state.fplnScroll + idxMap[key];
+        if (sp === 'CLR') {
+          if (state.waypoints[targetIdx]) {
+            state.waypoints.splice(targetIdx, 1);
+          }
+        } else if (sp && state.waypoints.length > 0) {
+          state.waypoints.splice(targetIdx, 0, {
+            name: sp.toUpperCase(),
+            spdAlt: '290/ ' + (state.crzFl !== '-----' ? state.crzFl : 'FL310'),
+            dist: String(Math.floor(45 + Math.random() * 60)),
+            active: false
+          });
+        }
+      }
+    } else if (state.page === 'RADNAV') {
+      if (key === 'L1' && sp) state.vor1 = sp.toUpperCase();
+      else if (key === 'L2' && sp) state.crs1 = sp;
+      else if (key === 'L3' && sp) state.ilsFreq = sp.toUpperCase();
+      else if (key === 'L4' && sp) state.ilsCrs = sp;
+      else if (key === 'L5' && sp) state.adf1 = sp;
+      else if (key === 'R1' && sp) state.vor2 = sp.toUpperCase();
+      else if (key === 'R2' && sp) state.crs2 = sp;
+    } else if (state.page === 'DATA') {
+      if (key === 'L3') {
+        const tmp = state.activeNavDb;
+        state.activeNavDb = state.secondNavDb;
+        state.secondNavDb = tmp;
+      }
+    } else if (state.page === 'MENU') {
+      if (key === 'L1') setPage('INIT');
+    } else if (state.page === 'DIR') {
+      const idxMap = { L1: 0, L2: 1, L3: 2, L4: 3 };
+      if (key in idxMap && state.waypoints[idxMap[key]]) {
+        const chosen = state.waypoints[idxMap[key]];
+        state.waypoints = state.waypoints.slice(idxMap[key]);
+        state.waypoints[0].active = true;
+        setPage('FPLN');
+      } else if (key === 'L1' && sp) {
+        state.waypoints.unshift({ name: sp.toUpperCase(), spdAlt: '280/ FL250', dist: '38', active: true });
+        setPage('FPLN');
+      }
+    }
+
+    render();
+  }
+
+  function loadSampleSetup() {
+    state.fromTo = 'RPLL/RPVM';
+    state.altn = 'RPVI';
+    state.fltNbr = 'PAL1845';
+    state.costIndex = '35';
+    state.crzFl = 'FL330';
+    state.crzTemp = '-42°';
+    state.zfw = '58.4';
+    state.zfwcg = '27.2';
+    state.blockFuel = '7.8';
+    state.v1 = '139';
+    state.vr = '142';
+    state.v2 = '146';
+    state.flexTemp = 'F58';
+    state.irsAligned = true;
+    state.ilsFreq = '110.90';
+    state.ilsCrs = '042';
+    state.waypoints = [
+      { name: 'RPLL24', spdAlt: '165/   180', dist: '0', active: true },
+      { name: 'OLIVA', spdAlt: '250/ 10000', dist: '24', active: false },
+      { name: 'LUB', spdAlt: '295/ FL240', dist: '48', active: false },
+      { name: 'ROXAS', spdAlt: 'M78/ FL330', dist: '142', active: false },
+      { name: 'MCT', spdAlt: '250/  7000', dist: '88', active: false },
+      { name: 'RPVM04', spdAlt: '142/   120', dist: '14', active: false }
+    ];
+    showMessage('UPLINK COMPLETE');
+  }
+
+  function resetMcdu() {
+    state = initialState();
+    setPage('INIT');
+  }
+
+  function makeRow(leftText, rightText, cls = 'row-data', leftColor = '', rightColor = '') {
+    const lSpan = `<span class="${leftColor}">${leftText}</span>`;
+    const rSpan = `<span class="${rightColor}">${rightText}</span>`;
+    return `<div class="mcdu-row ${cls}">${lSpan}${rSpan}</div>`;
+  }
+
+  function render() {
+    const scr = document.getElementById('crtScreen');
+    let html = '';
+
+    if (state.page === 'INIT') {
+      if (state.subPage === 1) {
+        html += makeRow('         INIT', '1/2 &rarr;', 'row-title');
+        html += makeRow(' CO RTE', 'FROM/TO  ', 'row-label');
+        html += makeRow(state.coRte, state.fromTo, 'row-data', 'c-amber', state.fromTo.includes('_') ? 'c-amber' : 'c-cyan');
+        html += makeRow(' ALTN/CO RTE', 'FLT NBR ', 'row-label');
+        html += makeRow(state.altn + '/------', state.fltNbr, 'row-data', 'c-cyan', state.fltNbr.includes('_') ? 'c-amber' : 'c-cyan');
+        html += makeRow(' LAT', 'IRS INIT&gt;', 'row-label');
+        html += makeRow('1430.5N', state.irsAligned ? '<span class="c-green">ALIGNED</span>' : '<span class="c-amber">ALIGN IRS&gt;</span>', 'row-data', 'c-cyan');
+        html += makeRow(' LONG', 'WIND&gt;', 'row-label');
+        html += makeRow('12101.2E', 'TRU/M/FL&gt;', 'row-data', 'c-cyan', 'c-white');
+        html += makeRow(' COST INDEX', 'TROPO ', 'row-label');
+        html += makeRow(state.costIndex, state.tropo, 'row-data', state.costIndex === '---' ? 'c-amber' : 'c-cyan', 'c-cyan');
+        html += makeRow(' CRZ FL/TEMP', 'GND TEMP ', 'row-label');
+        html += makeRow(`${state.crzFl}/${state.crzTemp}`, state.gndTemp, 'row-data', state.crzFl === '-----' ? 'c-amber' : 'c-cyan', 'c-cyan');
+      } else {
+        html += makeRow('         INIT', '&larr; 2/2', 'row-title');
+        html += makeRow(' TAXI', 'ZFW/ZFWCG ', 'row-label');
+        html += makeRow('0.2', `${state.zfw}/${state.zfwcg}`, 'row-data', 'c-cyan', state.zfw.includes('_') ? 'c-amber' : 'c-cyan');
+        html += makeRow(' TRIP  /TIME', 'BLOCK ', 'row-label');
+        html += makeRow('  4.2/0112', state.blockFuel, 'row-data', 'c-green', state.blockFuel.includes('_') ? 'c-amber' : 'c-cyan');
+        html += makeRow(' RTE RSV/%', 'FUEL PLANNING&gt;', 'row-label');
+        html += makeRow('  0.2/ 5.0', '------', 'row-data', 'c-cyan', 'c-white');
+        html += makeRow(' ALTN  /TIME', 'TOW/   LW ', 'row-label');
+        html += makeRow('  1.4/0026', ' 66.0/ 61.8', 'row-data', 'c-green', 'c-green');
+        html += makeRow(' FINAL /TIME', 'TRIP WIND ', 'row-label');
+        html += makeRow('  1.1/0030', 'HD000', 'row-data', 'c-cyan', 'c-cyan');
+        html += makeRow(' MIN DEST FOB', 'EXTRA/TIME ', 'row-label');
+        html += makeRow('  2.5', '  0.7/0018', 'row-data', 'c-green', 'c-green');
+      }
+    } else if (state.page === 'FPLN') {
+      const title = state.fltNbr !== '________' ? state.fltNbr : 'FROM';
+      html += makeRow(` ${title}`, 'SPD/ALT   ', 'row-title');
+      for (let i = 0; i < 5; i++) {
+        const wp = state.waypoints[state.fplnScroll + i];
+        if (!wp) {
+          html += makeRow('', '', 'row-label');
+          html += makeRow('------', '---/-----', 'row-data', 'c-white', 'c-white');
+        } else if (wp.isDiscont) {
+          html += makeRow('---F-PLN DISCONTINUITY---', '', 'row-label', 'c-white');
+          html += makeRow('', '', 'row-data');
+        } else {
+          const color = wp.active ? 'c-white' : 'c-green';
+          html += makeRow(` DIST ${wp.dist} NM`, 'BRG 142° ', 'row-label');
+          html += makeRow(wp.name, wp.spdAlt, 'row-data', color, 'c-green');
+        }
+      }
+      html += makeRow(' DEST', 'DIST  EFOB ', 'row-label');
+      const dest = state.fromTo !== '____/____' ? state.fromTo.split('/')[1] : '----';
+      html += makeRow(dest, '316   3.4', 'row-data', 'c-white', 'c-green');
+    } else if (state.page === 'PERF') {
+      html += makeRow('       TAKE OFF', 'RWY 24 ', 'row-title');
+      html += makeRow(' V1', 'FLP RETR ', 'row-label');
+      html += makeRow(state.v1, 'F=148', 'row-data', state.v1 === '___' ? 'c-amber' : 'c-cyan', 'c-green');
+      html += makeRow(' VR', 'SLT RETR ', 'row-label');
+      html += makeRow(state.vr, 'S=192', 'row-data', state.vr === '___' ? 'c-amber' : 'c-cyan', 'c-green');
+      html += makeRow(' V2', 'CLEAN ', 'row-label');
+      html += makeRow(state.v2, 'O=214', 'row-data', state.v2 === '___' ? 'c-amber' : 'c-cyan', 'c-green');
+      html += makeRow(' TRANS ALT', 'FLAPS/THS ', 'row-label');
+      html += makeRow(state.transAlt, state.flapsThs, 'row-data', 'c-cyan', 'c-cyan');
+      html += makeRow(' THR RED/ACC', 'FLEX TO TEMP ', 'row-label');
+      html += makeRow(state.thrRedAcc, state.flexTemp, 'row-data', 'c-cyan', 'c-cyan');
+      html += makeRow(' ENG OUT ACC', 'NEXT ', 'row-label');
+      html += makeRow('1500', 'PHASE&gt;', 'row-data', 'c-cyan', 'c-white');
+    } else if (state.page === 'PROG') {
+      html += makeRow('     CRUISE  ' + (state.fltNbr !== '________' ? state.fltNbr : ''), '', 'row-title');
+      html += makeRow(' OPT', 'REC MAX ', 'row-label');
+      html += makeRow('FL352', 'FL386', 'row-data', 'c-green', 'c-magenta');
+      html += makeRow(' &lt;REPORT', 'UPDATE AT ', 'row-label');
+      html += makeRow('POSITION', '[     ]', 'row-data', 'c-white', 'c-cyan');
+      html += makeRow(' BRG / DIST', 'TO ', 'row-label');
+      html += makeRow('144° /  42.5', '[     ]', 'row-data', 'c-green', 'c-cyan');
+      html += makeRow(' PREDICTIVE', 'GPS ', 'row-label');
+      html += makeRow('&lt;GPS', 'GPS PRIMARY', 'row-data', 'c-white', 'c-green');
+      html += makeRow(' REQUIRED', 'ESTIMATED ', 'row-label');
+      html += makeRow('0.30NM', '0.04NM  HIGH', 'row-data', 'c-cyan', 'c-green');
+      html += makeRow('', '', 'row-data');
+    } else if (state.page === 'DIR') {
+      html += makeRow('       DIR TO', '', 'row-title');
+      html += makeRow(' WAYPOINT', '', 'row-label');
+      html += makeRow('[     ]', 'ABEAM PTS&gt;', 'row-data', 'c-amber', 'c-white');
+      for (let i = 0; i < 4; i++) {
+        const wp = state.waypoints[i];
+        html += makeRow(' F-PLN WPT', '', 'row-label');
+        html += makeRow(wp ? '*' + wp.name : '------', '', 'row-data', 'c-cyan');
+      }
+    } else if (state.page === 'RADNAV') {
+      html += makeRow('       RAD NAV', '', 'row-title');
+      html += makeRow(' VOR1/FREQ', 'FREQ/VOR2 ', 'row-label');
+      html += makeRow(`MIA/${state.vor1}`, `${state.vor2}/MCT`, 'row-data', 'c-cyan', 'c-cyan');
+      html += makeRow(' CRS', 'CRS ', 'row-label');
+      html += makeRow(state.crs1, state.crs2, 'row-data', 'c-cyan', 'c-cyan');
+      html += makeRow(' ILS /FREQ', '', 'row-label');
+      html += makeRow(`IMNL/${state.ilsFreq}`, '', 'row-data', 'c-cyan');
+      html += makeRow(' CRS', '', 'row-label');
+      html += makeRow(state.ilsCrs, '', 'row-data', 'c-cyan');
+      html += makeRow(' ADF1/FREQ', 'FREQ/ADF2 ', 'row-label');
+      html += makeRow(`MA/${state.adf1}`, '----.-/--', 'row-data', 'c-cyan', 'c-cyan');
+      html += makeRow('', '', 'row-data');
+    } else if (state.page === 'DATA') {
+      html += makeRow('     DATA INDEX', '1/2 &rarr;', 'row-title');
+      html += makeRow(' POSITION', '', 'row-label');
+      html += makeRow('&lt;MONITOR', 'A/C STATUS&gt;', 'row-data', 'c-white', 'c-white');
+      html += makeRow(' IRS', 'ACTIVE NAV DATA BASE ', 'row-label');
+      html += makeRow('&lt;MONITOR', `&lt;${state.activeNavDb}`, 'row-data', 'c-white', 'c-cyan');
+      html += makeRow(' GPS', 'SECOND NAV DATA BASE ', 'row-label');
+      html += makeRow('&lt;MONITOR', `&lt;${state.secondNavDb}`, 'row-data', 'c-white', 'c-white');
+      html += makeRow(' A/C TYPE', 'ENGINES ', 'row-label');
+      html += makeRow('A320-214', 'CFM56-5B4', 'row-data', 'c-green', 'c-green');
+      html += makeRow(' WAYPOINTS&gt;', 'NAVAIDS&gt;', 'row-data', 'c-white', 'c-white');
+      html += makeRow(' RUNWAYS&gt;', 'ROUTES&gt;', 'row-data', 'c-white', 'c-white');
+    } else if (state.page === 'FUELPRED') {
+      html += makeRow('      FUEL PRED', '', 'row-title');
+      html += makeRow(' AT', 'EFOB   UTC ', 'row-label');
+      const dest = state.fromTo !== '____/____' ? state.fromTo.split('/')[1] : 'RPVM';
+      html += makeRow(dest, ' 3.4  0215', 'row-data', 'c-green', 'c-green');
+      html += makeRow(' ALTN', '', 'row-label');
+      html += makeRow(state.altn, ' 2.0  0242', 'row-data', 'c-cyan', 'c-green');
+      html += makeRow(' GW / CG', 'FOB ', 'row-label');
+      html += makeRow(' 66.2/27.2', state.blockFuel !== '__._' ? state.blockFuel : ' 7.8', 'row-data', 'c-green', 'c-cyan');
+      html += makeRow(' RTE RSV/%', 'FINAL/TIME ', 'row-label');
+      html += makeRow('  0.2/ 5.0', '  1.1/0030', 'row-data', 'c-cyan', 'c-cyan');
+      html += makeRow(' MIN DEST FOB', 'EXTRA/TIME ', 'row-label');
+      html += makeRow('  2.5', '  0.9/0022', 'row-data', 'c-cyan', 'c-green');
+      html += makeRow('', '', 'row-data');
+    } else if (state.page === 'SECFPLN') {
+      html += makeRow('      SEC INDEX', '', 'row-title');
+      html += makeRow('', '', 'row-label');
+      html += makeRow('&lt;COPY ACTIVE', 'INIT&gt;', 'row-data', 'c-white', 'c-white');
+      html += makeRow('', '', 'row-label');
+      html += makeRow('&lt;SEC F-PLN', 'PERF&gt;', 'row-data', 'c-white', 'c-white');
+      html += makeRow('', '', 'row-label');
+      html += makeRow('&lt;DELETE SEC', '', 'row-data', 'c-white', 'c-white');
+      html += makeRow('', '', 'row-data');
+      html += makeRow('', '', 'row-data');
+      html += makeRow('', '', 'row-data');
+    } else if (state.page === 'ATSU') {
+      html += makeRow('      ATSU DATALINK', '', 'row-title');
+      html += makeRow('', '', 'row-label');
+      html += makeRow('&lt;ATC MENU', 'AOC MENU&gt;', 'row-data', 'c-white', 'c-white');
+      html += makeRow('', '', 'row-label');
+      html += makeRow('&lt;COMM INIT', 'COMM STATUS&gt;', 'row-data', 'c-white', 'c-white');
+      html += makeRow('', '', 'row-data');
+      html += makeRow('', '', 'row-data');
+      html += makeRow('', '', 'row-data');
+    } else if (state.page === 'MENU') {
+      html += makeRow('      MCDU MENU', '', 'row-title');
+      html += makeRow('', 'SELECT DESIRED SYSTEM ', 'row-label');
+      html += makeRow('&lt;FMGC (REQ)', '', 'row-data', 'c-green', 'c-white');
+      html += makeRow('', '', 'row-label');
+      html += makeRow('&lt;ACARS', '', 'row-data', 'c-white', 'c-white');
+      html += makeRow('', '', 'row-label');
+      html += makeRow('&lt;AIDS', '', 'row-data', 'c-white', 'c-white');
+      html += makeRow('', '', 'row-label');
+      html += makeRow('&lt;CFDS', '', 'row-data', 'c-white', 'c-white');
+      html += makeRow('', '', 'row-data');
+    }
+
+    const spColor = state.isMessage ? 'c-amber' : 'c-white';
+    html += `<div class="mcdu-row row-scratchpad"><span class="${spColor}">${state.scratchpad}</span><span></span></div>`;
+
+    scr.innerHTML = html;
+  }
+
+  // Initialize
+  setPage('INIT');
+</script>
+</body>
+</html>
