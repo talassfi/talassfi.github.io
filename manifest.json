@@ -1,0 +1,10 @@
+{
+  "name": "A320 Thales FMS2 MCDU Trainer",
+  "short_name": "A320 MCDU",
+  "description": "Offline Airbus A320neo Thales FMS2 MCDU Trainer",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d1014",
+  "theme_color": "#4a5b6c"
+}
