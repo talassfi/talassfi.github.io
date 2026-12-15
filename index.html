@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.json">
-<title>A320 Thales FMS2 MCDU Trainer</title>
+<title>A320 Honeywell / Thales MCDU Trainer</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
   body {
@@ -41,6 +41,11 @@
     touch-action: manipulation;
   }
   .top-bar button:active { background: #334155; color: #fff; }
+  .top-bar button.hw-active {
+    background: #0f766e;
+    border-color: #14b8a6;
+    color: #fff;
+  }
 
   .mcdu-bezel {
     width: 100%;
@@ -56,6 +61,13 @@
       inset 0 -4px 8px rgba(0,0,0,0.6);
     border: 2px solid #2b3642;
     position: relative;
+    transition: background 0.25s ease;
+  }
+
+  body.hw-honeywell .mcdu-bezel {
+    background:
+      radial-gradient(circle at 20% 15%, rgba(255,255,255,0.08), transparent 45%),
+      linear-gradient(160deg, #566370 0%, #434e59 55%, #343d46 100%);
   }
 
   .dzus {
@@ -81,6 +93,30 @@
   .dzus.bl { bottom: 8px; left: 8px; }
   .dzus.br { bottom: 8px; right: 8px; }
 
+  .top-annun-bar {
+    display: none;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    background: #111417;
+    border: 1px solid #262c34;
+    border-radius: 4px;
+    padding: 4px 6px;
+    margin: 6px 36px 6px;
+    box-shadow: inset 0 2px 5px rgba(0,0,0,0.9);
+    text-align: center;
+  }
+  body.hw-honeywell .top-annun-bar {
+    display: grid;
+  }
+  .top-annun-lbl {
+    font-size: 7.5px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    color: #363e47;
+    line-height: 1.1;
+  }
+  .top-annun-lbl.lit-g { color: #22c55e; text-shadow: 0 0 5px rgba(34,197,94,0.8); }
+
   .screen-section {
     display: grid;
     grid-template-columns: 32px 14px 1fr 14px 32px;
@@ -88,6 +124,11 @@
     align-items: center;
     margin-top: 8px;
     margin-bottom: 12px;
+  }
+  body.hw-honeywell .screen-section {
+    grid-template-columns: 32px 1fr 32px;
+    gap: 6px;
+    margin-top: 2px;
   }
 
   .lsk-col {
@@ -118,7 +159,6 @@
   }
   .lsk-btn:active, .lsk-btn.pressed { transform: translateY(1.5px); box-shadow: 0 1px 2px rgba(0,0,0,0.85); }
 
-  /* White pointer ticks bridging LSKs to screen */
   .lsk-col.left .lsk-btn::after {
     content: "";
     position: absolute;
@@ -136,7 +176,6 @@
     background: rgba(248, 250, 252, 0.85);
   }
 
-  /* Vertical Side Annunciator Strips */
   .annun-strip {
     height: 236px;
     background: #111417;
@@ -149,6 +188,9 @@
     align-items: center;
     padding: 8px 0;
   }
+  body.hw-honeywell .annun-strip {
+    display: none;
+  }
   .annun-lbl {
     writing-mode: vertical-rl;
     transform: rotate(180deg);
@@ -160,8 +202,6 @@
     line-height: 1;
   }
   .annun-lbl.lit-g { color: #22c55e; text-shadow: 0 0 5px rgba(34,197,94,0.8); }
-  .annun-lbl.lit-a { color: #f59e0b; text-shadow: 0 0 5px rgba(245,158,11,0.8); }
-  .annun-lbl.lit-w { color: #f8fafc; text-shadow: 0 0 5px rgba(248,250,252,0.7); }
 
   .crt-housing {
     background: #14171a;
@@ -184,6 +224,10 @@
     position: relative;
     overflow: hidden;
     box-shadow: inset 0 0 18px rgba(0, 255, 102, 0.06);
+  }
+  body.hw-honeywell .crt-screen {
+    border-radius: 12px;
+    box-shadow: inset 0 0 28px rgba(0, 255, 102, 0.12);
   }
   .crt-screen::after {
     content: "";
@@ -211,7 +255,6 @@
   .a { color: #f59e0b; text-shadow: 0 0 5px rgba(245,158,11,0.45); }
   .m { color: #e879f9; text-shadow: 0 0 5px rgba(232,121,249,0.45); }
 
-  /* Top function keys + dedicated 7th column for vertical BRT/DIM rocker */
   .keypad-top-wrap {
     display: grid;
     grid-template-columns: 6fr 0.72fr;
@@ -277,7 +320,7 @@
     align-items: center;
     justify-content: center;
     text-align: center;
-    transition: transform 0.04s;
+    transition: transform 0.04s, border-radius 0.2s;
     touch-action: manipulation;
   }
   .key:active, .key.pressed { transform: translateY(1.5px); box-shadow: 0 1px 2px rgba(0,0,0,0.85); }
@@ -289,21 +332,34 @@
 
   .fn-key { height: 34px; font-size: 9.5px; line-height: 1.05; padding: 2px; }
   .alpha-key { height: 35px; font-size: 13px; }
+
   .tactile {
     border: 1.5px solid rgba(248, 250, 252, 0.75);
     box-shadow: inset 0 0 0 1px #111316, 0 3px 4px rgba(0,0,0,0.75);
   }
+  body.hw-honeywell .tactile {
+    border: 1px solid #0a0c0e;
+    border-top: 1px solid rgba(255,255,255,0.22);
+    box-shadow: 0 3px 4px rgba(0,0,0,0.75);
+  }
+
   .num-key {
     width: 34px;
     height: 34px;
     border-radius: 50%;
     font-size: 13px;
   }
+  body.hw-honeywell .num-key {
+    width: 100%;
+    height: 33px;
+    border-radius: 5px;
+  }
 </style>
 </head>
-<body class="night-integ">
+<body class="night-integ hw-honeywell">
 
 <div class="top-bar">
+  <button id="hwBtn" class="hw-active" onclick="toggleHardware()">MODEL: HONEYWELL</button>
   <button onclick="loadDemoRoute()">DEMO ROUTE (TAL888)</button>
   <button onclick="showDbInfo()">DB STATUS</button>
   <button onclick="document.getElementById('navFile').click()">LOAD NAVDATA</button>
@@ -317,6 +373,16 @@
   <div class="dzus tr"></div>
   <div class="dzus bl"></div>
   <div class="dzus br"></div>
+
+  <div class="top-annun-bar">
+    <span class="top-annun-lbl">FAIL</span>
+    <span class="top-annun-lbl">FMGC</span>
+    <span class="top-annun-lbl">MCDU</span>
+    <span class="top-annun-lbl lit-g">FM1</span>
+    <span class="top-annun-lbl">IND</span>
+    <span class="top-annun-lbl lit-g">RDY</span>
+    <span class="top-annun-lbl">FM2</span>
+  </div>
 
   <div class="screen-section">
     <div class="lsk-col left">
@@ -447,6 +513,44 @@
   let audioCtx = null;
   let soundEnabled = true;
   let clrHoldTimer = null;
+
+  function applyHardwareAcStatus() {
+    const isHw = document.body.classList.contains("hw-honeywell");
+    const scr = document.getElementById("crtScreen");
+    if (!scr || !window.state || state.page !== "ACSTATUS") return;
+    const html = scr.innerHTML;
+    if (isHw) {
+      scr.innerHTML = html
+        .replace(/LEAP-1A26/g, "CFM56-5B4/3")
+        .replace(/A320-200/g, "A320-214")
+        .replace(/SOFTWARE STATUS\/XLOAD&gt;/g, "SOFTWARE STATUS&gt;");
+    } else {
+      scr.innerHTML = html
+        .replace(/CFM56-5B4\/3/g, "LEAP-1A26")
+        .replace(/A320-214/g, "A320-200");
+    }
+  }
+
+  function toggleHardware() {
+    document.body.classList.toggle("hw-honeywell");
+    const isHw = document.body.classList.contains("hw-honeywell");
+    document.getElementById("hwBtn").textContent = isHw ? "MODEL: HONEYWELL" : "MODEL: THALES";
+    if (window.state && typeof render === "function") {
+      render();
+      applyHardwareAcStatus();
+    }
+  }
+
+  window.addEventListener("load", () => {
+    if (typeof window.render === "function") {
+      const origRender = window.render;
+      window.render = function() {
+        origRender.apply(this, arguments);
+        applyHardwareAcStatus();
+      };
+      applyHardwareAcStatus();
+    }
+  });
 
   function playSwitchSound(isPress) {
     if (!soundEnabled) return;
