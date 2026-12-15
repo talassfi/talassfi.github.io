@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>A320 Thales MCDU Trainer</title>
+<style>
+  :root {
+    --integ-glow: rgba(255, 214, 153, 0.55);
+    --key-text: #f7efe2;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 50% 20%, #1c222b 0%, #0b0d10 100%);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 8px;
+    color: #fff;
+  }
+  .top-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .top-bar button {
+    background: linear-gradient(180deg, #344052, #222a36);
+    color: #e4ecf7;
+    border: 1px solid #52637a;
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+  }
+  .top-bar button:active { transform: translateY(1px); }
+
+  /* Photorealistic Airbus Blue-Grey Powder-Coated Faceplate */
+  .mcdu-bezel {
+    width: 100%;
+    max-width: 450px;
+    background-color: #55687b;
+    background-image:
+      radial-gradient(rgba(255,255,255,0.06) 1px, transparent 0),
+      radial-gradient(rgba(0,0,0,0.08) 1px, transparent 0),
+      linear-gradient(155deg, #65798e 0%, #526477 45%, #415161 100%);
+    background-size: 6px 6px, 5px 5px, 100% 100%;
+    background-position: 0 0, 2px 3px, 0 0;
+    border-radius: 16px;
+    padding: 12px 11px 18px 11px;
+    box-shadow:
+      0 22px 45px rgba(0,0,0,0.88),
+      0 4px 10px rgba(0,0,0,0.6),
+      inset 0 2px 2px rgba(255,255,255,0.32),
+      inset 0 -3px 6px rgba(15,20,26,0.65);
+    border: 2px solid #2c3744;
+    position: relative;
+  }
+
+  /* Slotted Dzus Fasteners */
+  .dzus-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 4px 7px 4px;
+  }
+  .dzus {
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffffff 0%, #cfd6de 45%, #7e8996 100%);
+    border: 1.5px solid #26303b;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.65), inset 0 1px 1px #fff;
+    position: relative;
+  }
+  .dzus::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 2px;
+    right: 2px;
+    height: 2px;
+    background: #3b444e;
+    transform: translateY(-50%) rotate(-28deg);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.5);
+  }
+
+  .upper-section {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 5px;
+    margin-bottom: 12px;
+  }
+
+  /* Sculpted Line Select Keys */
+  .lsk-col {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 29px 0 19px 0;
+    width: 36px;
+  }
+  .lsk-btn {
+    height: 25px;
+    background: linear-gradient(180deg, #323840 0%, #1d2126 70%, #121518 100%);
+    border: 1px solid #0c0e10;
+    border-top: 1px solid rgba(255,255,255,0.24);
+    border-radius: 4px;
+    box-shadow: 0 3px 4px rgba(0,0,0,0.75), inset 0 1px 1px rgba(255,255,255,0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .lsk-btn:active {
+    transform: translateY(1.5px);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.8);
+    background: #15181c;
+  }
+  .lsk-bar {
+    width: 17px;
+    height: 2.5px;
+    background: var(--key-text);
+    box-shadow: 0 0 4px var(--integ-glow);
+    border-radius: 1px;
+  }
+
+  /* Deep Recessed LCD Housing with Anti-Reflective Glass */
+  .crt-housing {
+    flex: 1;
+    background: linear-gradient(180deg, #101316 0%, #1b2026 100%);
+    border-radius: 11px;
+    padding: 7px;
+    border: 3px solid #2b3540;
+    box-shadow:
+      inset 0 6px 16px rgba(0,0,0,0.95),
+      inset 0 -2px 6px rgba(255,255,255,0.08),
+      0 1px 0 rgba(255,255,255,0.2);
+    position: relative;
+  }
+  .crt-frame-inner {
+    display: flex;
+    align-items: stretch;
+    background: #080a0c;
+    border-radius: 5px;
+    border: 1px solid #232a32;
+    position: relative;
+    overflow: hidden;
+  }
+  .crt-frame-inner::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.065) 0%, rgba(255,255,255,0.015) 38%, rgba(255,255,255,0) 52%);
+    pointer-events: none;
+  }
+
+  /* Side Annunciator Strips */
+  .annun-strip {
+    width: 15px;
+    background: #0d1013;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    align-items: center;
+    padding: 10px 0;
+    font-size: 6px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    color: #2c333b;
+    border-right: 1px solid #161b20;
+  }
+  .annun-strip.right { border-right: none; border-left: 1px solid #161b20; }
+  .annun-lbl { writing-mode: vertical-rl; transform: rotate(180deg); }
+  .annun-lbl.lit-g { color: #24e04b; text-shadow: 0 0 5px rgba(36,224,75,0.7); }
+
+  .crt-screen {
+    flex: 1;
+    height: 274px;
+    padding: 6px 7px;
+    font-family: "Courier New", Courier, monospace;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    letter-spacing: 0.3px;
+    overflow: hidden;
+    transition: opacity 0.15s ease;
+  }
+  .title-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    line-height: 1.1;
+    margin-bottom: 2px;
+  }
+  .row-pair {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.05;
+  }
+  .lbl-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    min-height: 11px;
+  }
+  .val-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13.5px;
+    min-height: 15px;
+  }
+  .scratch-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    min-height: 16px;
+    border-top: 1px solid #181e24;
+    padding-top: 2px;
+  }
+
+  /* LCD Phosphor Colors with Subtle Bloom */
+  .w { color: #f4f7fa; text-shadow: 0 0 3px rgba(244,247,250,0.35); }
+  .g { color: #25e84d; text-shadow: 0 0 4px rgba(37,232,77,0.45); }
+  .c { color: #1ad9eb; text-shadow: 0 0 4px rgba(26,217,235,0.45); }
+  .a { color: #f7aa28; text-shadow: 0 0 4px rgba(247,170,40,0.45); }
+  .m { color: #ed53ed; text-shadow: 0 0 4px rgba(237,83,237,0.45); }
+  .dim { color: #7f8a94; }
+
+  .keypad-area {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .func-top-wrap {
+    display: flex;
+    gap: 6px;
+  }
+  .func-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 5px;
+  }
+  .brt-rocker {
+    width: 45px;
+    display: flex;
+    flex-direction: column;
+    background: #14171a;
+    border-radius: 5px;
+    border: 1px solid #0b0d0f;
+    box-shadow: 0 3px 5px rgba(0,0,0,0.75);
+    overflow: hidden;
+  }
+  .brt-rocker button {
+    flex: 1;
+    background: linear-gradient(180deg, #31373f 0%, #1d2126 100%);
+    color: var(--key-text);
+    text-shadow: 0 0 4px var(--integ-glow);
+    border: none;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .brt-rocker button:first-child { border-bottom: 1.5px solid #0c0e10; }
+  .brt-rocker button:active { background: #14171b; }
+
+  .lower-split {
+    display: flex;
+    gap: 9px;
+    margin-top: 2px;
+  }
+  .left-pad {
+    width: 37%;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .slew-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+  .num-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 2px;
+  }
+  .alpha-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+  }
+
+  /* 3D Rubberized Cockpit Keys with Warm Integral Backlighting */
+  .key {
+    background: linear-gradient(180deg, #323840 0%, #20242a 78%, #13161a 100%);
+    color: var(--key-text);
+    text-shadow: 0 0 4px var(--integ-glow);
+    border: 1px solid #0c0e10;
+    border-top: 1px solid rgba(255,255,255,0.22);
+    border-radius: 4.5px;
+    box-shadow:
+      0 3px 4px rgba(0,0,0,0.78),
+      inset 0 1px 1px rgba(255,255,255,0.12),
+      inset 0 -2px 2px rgba(0,0,0,0.5);
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0;
+  }
+  .key:active {
+    transform: translateY(1.5px);
+    box-shadow: 0 1px 1px rgba(0,0,0,0.85), inset 0 1px 2px rgba(0,0,0,0.6);
+    background: #171a1f;
+  }
+  .f-key { height: 32px; font-size: 9.5px; line-height: 1.05; }
+  .a-key { height: 35px; font-size: 14px; }
+  .n-key {
+    aspect-ratio: 1 / 1;
+    border-radius: 50%;
+    font-size: 14px;
+    max-height: 37px;
+    margin: auto;
+    width: 100%;
+    background: radial-gradient(circle at 38% 30%, #373e47 0%, #1f2329 72%, #121518 100%);
+  }
+  .tactile {
+    border: 1.5px solid var(--key-text);
+    box-shadow: 0 0 3px var(--integ-glow);
+    padding: 1px 3px;
+    line-height: 1;
+    border-radius: 2px;
+  }
+  .ovfy-lbl { font-size: 7.5px; line-height: 1; }
+  .ovfy-tri { font-size: 10px; line-height: 1; }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <button onclick="loadDemoRoute()">DEMO ROUTE</button>
+  <button onclick="document.getElementById('navFileInput').click()">LOAD NAVDATA</button>
+  <button onclick="showDbInfo()">DB STATUS</button>
+  <button onclick="toggleNightCockpit()" id="nightBtn">NIGHT INTEG: ON</button>
+  <input type="file" id="navFileInput" accept=".js,.json" style="display:none" onchange="handleFileUpload(event)">
+</div>
+
+<div class="mcdu-bezel">
+  <div class="dzus-row"><div class="dzus"></div><div class="dzus"></div></div>
+
+  <div class="upper-section">
+    <div class="lsk-col">
+      <button class="lsk-btn" onclick="pressLSK('1L')"><span class="lsk-bar"></span></button>
+      <button class="lsk-btn" onclick="pressLSK('2L')"><span class="lsk-bar"></span></button>
+      <button class="lsk-btn" onclick="pressLSK('3L')"><span class="lsk-bar"></span></button>
+      <button class="lsk-btn" onclick="pressLSK('4L')"><span class="lsk-bar"></span></button>
+      <button class="lsk-btn" onclick="pressLSK('5L')"><span class="lsk-bar"></span></button>
+      <button class="lsk-btn" onclick="pressLSK('6L')"><span class="lsk-bar"></span></button>
+    </div>
+
+    <div class="crt-housing">
+      <div class="crt-frame-inner">
+        <div class="annun-strip">
+          <span class="annun-lbl">FAIL</span>
+          <span class="annun-lbl">FMGC</span>
+          <span class="annun-lbl">MCDU</span>
+        </div>
+        <div class="crt-screen" id="crtScreen"></div>
+        <div class="annun-strip right">
+          <span class="annun-lbl lit-g">FM1</span>
+          <span class="annun-lbl">IND</span>
+          <span class="annun-lbl lit-g">RDY</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="lsk-col">
+      <button class="lsk-btn" onclick="pressLSK('1R')"><span class="lsk-bar"></span></button>
+      <button class="lsk-btn" onclick="pressLSK('2R')"><span class="lsk-bar"></span></button>
+      <button class="lsk-btn" onclick="pressLSK('3R')"><span class="lsk-bar"></span></button>
+      <button class="lsk-btn" onclick="pressLSK('4R')"><span class="lsk-bar"></span></button>
+      <button class="lsk-btn" onclick="pressLSK('5R')"><span class="lsk-bar"></span></button>
+      <button class="lsk-btn" onclick="pressLSK('6R')"><span class="lsk-bar"></span></button>
+    </div>
+  </div>
+
+  <div class="keypad-area">
+    <div class="func-top-wrap">
+      <div class="func-grid">
+        <button class="key f-key" onclick="setPage('DIR')">DIR</button>
+        <button class="key f-key" onclick="setPage('PROG')">PROG</button>
+        <button class="key f-key" onclick="setPage('PERF')">PERF</button>
+        <button class="key f-key" onclick="setPage('INIT')">INIT</button>
+        <button class="key f-key" onclick="setPage('DATA')">DATA</button>
+        <button class="key f-key" onclick="setPage('ACSTATUS')"></button>
+
+        <button class="key f-key" onclick="setPage('FPLN')">F-PLN</button>
+        <button class="key f-key" onclick="setPage('RADNAV')">RAD<br>NAV</button>
+        <button class="key f-key" onclick="setPage('FUEL')">FUEL<br>PRED</button>
+        <button class="key f-key" onclick="setPage('SECFPLN')">SEC<br>F-PLN</button>
+        <button class="key f-key" onclick="setPage('ATCCOMM')">ATC<br>COMM</button>
+        <button class="key f-key" onclick="setPage('MENU')">MCDU<br>MENU</button>
+      </div>
+      <div class="brt-rocker">
+        <button onclick="adjustBrt(0.12)">BRT</button>
+        <button onclick="adjustBrt(-0.12)">DIM</button>
+      </div>
+    </div>
+
+    <div class="lower-split">
+      <div class="left-pad">
+        <div class="slew-grid">
+          <button class="key f-key" onclick="jumpAirport()">AIR<br>PORT</button>
+          <div></div>
+          <button class="key f-key" onclick="slew('LEFT')">&larr;</button>
+          <button class="key f-key" onclick="slew('UP')">&uarr;</button>
+          <button class="key f-key" onclick="slew('RIGHT')">&rarr;</button>
+          <button class="key f-key" onclick="slew('DOWN')">&darr;</button>
+        </div>
+
+        <div class="num-grid">
+          <button class="key n-key" onclick="typeChar('1')">1</button>
+          <button class="key n-key" onclick="typeChar('2')">2</button>
+          <button class="key n-key" onclick="typeChar('3')">3</button>
+          <button class="key n-key" onclick="typeChar('4')">4</button>
+          <button class="key n-key" onclick="typeChar('5')">5</button>
+          <button class="key n-key" onclick="typeChar('6')">6</button>
+          <button class="key n-key" onclick="typeChar('7')">7</button>
+          <button class="key n-key" onclick="typeChar('8')">8</button>
+          <button class="key n-key" onclick="typeChar('9')">9</button>
+          <button class="key n-key" onclick="typeChar('.')">.</button>
+          <button class="key n-key" onclick="typeChar('0')">0</button>
+          <button class="key n-key" onclick="toggleSign()">+/-</button>
+        </div>
+      </div>
+
+      <div class="alpha-grid">
+        <button class="key a-key" onclick="typeChar('A')">A</button>
+        <button class="key a-key" onclick="typeChar('B')">B</button>
+        <button class="key a-key" onclick="typeChar('C')">C</button>
+        <button class="key a-key" onclick="typeChar('D')">D</button>
+        <button class="key a-key" onclick="typeChar('E')"><span class="tactile">E</span></button>
+
+        <button class="key a-key" onclick="typeChar('F')">F</button>
+        <button class="key a-key" onclick="typeChar('G')">G</button>
+        <button class="key a-key" onclick="typeChar('H')">H</button>
+        <button class="key a-key" onclick="typeChar('I')">I</button>
+        <button class="key a-key" onclick="typeChar('J')">J</button>
+
+        <button class="key a-key" onclick="typeChar('K')">K</button>
+        <button class="key a-key" onclick="typeChar('L')">L</button>
+        <button class="key a-key" onclick="typeChar('M')">M</button>
+        <button class="key a-key" onclick="typeChar('N')"><span class="tactile">N</span></button>
+        <button class="key a-key" onclick="typeChar('O')">O</button>
+
+        <button class="key a-key" onclick="typeChar('P')">P</button>
+        <button class="key a-key" onclick="typeChar('Q')">Q</button>
+        <button class="key a-key" onclick="typeChar('R')">R</button>
+        <button class="key a-key" onclick="typeChar('S')"><span class="tactile">S</span></button>
+        <button class="key a-key" onclick="typeChar('T')">T</button>
+
+        <button class="key a-key" onclick="typeChar('U')">U</button>
+        <button class="key a-key" onclick="typeChar('V')">V</button>
+        <button class="key a-key" onclick="typeChar('W')"><span class="tactile">W</span></button>
+        <button class="key a-key" onclick="typeChar('X')">X</button>
+        <button class="key a-key" onclick="typeChar('Y')">Y</button>
+
+        <button class="key a-key" onclick="typeChar('Z')">Z</button>
+        <button class="key a-key" onclick="typeChar('/')">/</button>
+        <button class="key a-key" onclick="typeChar(' ')">SP</button>
+        <button class="key a-key" onclick="typeChar('&Delta;')"><span class="ovfy-lbl">OVFY</span><span class="ovfy-tri">&Delta;</span></button>
+        <button class="key a-key" onclick="pressCLR()">CLR</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let nightInteg = true;
+  function toggleNightCockpit() {
+    nightInteg = !nightInteg;
+    document.documentElement.style.setProperty("--integ-glow", nightInteg ? "rgba(255, 214, 153, 0.55)" : "transparent");
+    document.documentElement.style.setProperty("--key-text", nightInteg ? "#f7efe2" : "#e6ebf0");
+    document.getElementById("nightBtn").textContent = nightInteg ? "NIGHT INTEG: ON" : "NIGHT INTEG: OFF";
+  }
+</script>
+<script src="navdata_rp.js"></script>
+<script src="navdata_in.js"></script>
+<script src="navdata_custom.js"></script>
+<script src="fmgc.js"></script>
+<script src="data_pages.js"></script>
+<script src="fpln_adv.js"></script>
+<script src="datalink.js"></script>
+</body>
+</html>
