@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.json">
-<title>A320 Honeywell / Thales MCDU Trainer</title>
+<title>A320 Thales / Honeywell MCDU Trainer</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
   body {
@@ -47,53 +47,99 @@
     color: #fff;
   }
 
+  /* Exact Slate-Grey Powder-Coated Faceplate from Photo */
   .mcdu-bezel {
     width: 100%;
-    max-width: 500px;
+    max-width: 480px;
     background:
-      radial-gradient(circle at 20% 15%, rgba(255,255,255,0.09), transparent 45%),
-      linear-gradient(160deg, #5c6f82 0%, #4a5b6c 55%, #3b4958 100%);
-    border-radius: 16px;
-    padding: 14px 10px 18px;
+      radial-gradient(circle at 25% 12%, rgba(255,255,255,0.08), transparent 45%),
+      linear-gradient(175deg, #5d6770 0%, #505962 50%, #434b53 100%);
+    border-radius: 8px;
+    padding: 8px 8px 10px;
     box-shadow:
       0 22px 45px rgba(0,0,0,0.85),
-      inset 0 2px 2px rgba(255,255,255,0.28),
-      inset 0 -4px 8px rgba(0,0,0,0.6);
-    border: 2px solid #2b3642;
+      inset 0 1px 1px rgba(255,255,255,0.28),
+      inset 0 -3px 6px rgba(0,0,0,0.65);
+    border: 2px solid #2b3137;
     position: relative;
-    transition: background 0.25s ease;
   }
 
-  body.hw-honeywell .mcdu-bezel {
-    background:
-      radial-gradient(circle at 20% 15%, rgba(255,255,255,0.08), transparent 45%),
-      linear-gradient(160deg, #566370 0%, #434e59 55%, #343d46 100%);
-  }
-
+  /* 6 Dzus Fasteners matching exact photo positions (top, mid, bottom) */
   .dzus {
     position: absolute;
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
     border-radius: 50%;
     background: radial-gradient(circle at 35% 35%, #d1d5db, #6b7280 75%, #374151);
-    box-shadow: inset 0 1px 2px rgba(255,255,255,0.7), 0 2px 4px rgba(0,0,0,0.75);
+    box-shadow: inset 0 1px 2px rgba(255,255,255,0.75), 0 1px 3px rgba(0,0,0,0.85);
+    z-index: 5;
   }
   .dzus::after {
     content: "";
     position: absolute;
-    top: 8px;
+    top: 7px;
     left: 3px;
-    width: 12px;
-    height: 2px;
+    width: 10px;
+    height: 1.8px;
     background: #1f2937;
-    transform: rotate(-32deg);
+    transform: rotate(-30deg);
   }
-  .dzus.tl { top: 8px; left: 8px; }
-  .dzus.tr { top: 8px; right: 8px; }
-  .dzus.bl { bottom: 8px; left: 8px; }
-  .dzus.br { bottom: 8px; right: 8px; }
+  .dzus::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 7px;
+    width: 1.8px;
+    height: 10px;
+    background: #1f2937;
+    transform: rotate(-30deg);
+  }
+  .dzus.tl { top: 6px; left: 6px; }
+  .dzus.tr { top: 6px; right: 6px; }
+  .dzus.ml { top: 300px; left: 6px; }
+  .dzus.mr { top: 300px; right: 6px; }
+  .dzus.bl { bottom: 38px; left: 6px; }
+  .dzus.br { bottom: 38px; right: 6px; }
 
-  .top-annun-bar {
+  /* Upper Display Module */
+  .upper-deck {
+    background: linear-gradient(180deg, #545d66 0%, #485058 100%);
+    border: 1px solid #353b42;
+    border-radius: 4px;
+    padding: 8px 10px 10px;
+    margin-bottom: 6px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.16);
+  }
+
+  /* 5 Rounded Pill Annunciator Windows across top (from photo) */
+  .pill-annun-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    padding: 0 42px;
+    margin-bottom: 10px;
+  }
+  .pill-win {
+    height: 14px;
+    background: #0d0f12;
+    border-radius: 7px;
+    border: 1.5px solid #2b3036;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.95), 0 1px 0 rgba(255,255,255,0.18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 7px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    color: transparent;
+  }
+  .pill-win.lit-g {
+    color: #22c55e;
+    text-shadow: 0 0 5px rgba(34,197,94,0.85);
+  }
+
+  /* Honeywell 7-slot horizontal bar (only when switched to Honeywell CRT) */
+  .hw-annun-bar {
     display: none;
     grid-template-columns: repeat(7, 1fr);
     gap: 4px;
@@ -101,121 +147,96 @@
     border: 1px solid #262c34;
     border-radius: 4px;
     padding: 4px 6px;
-    margin: 6px 36px 6px;
+    margin: 0 36px 8px;
     box-shadow: inset 0 2px 5px rgba(0,0,0,0.9);
     text-align: center;
   }
-  body.hw-honeywell .top-annun-bar {
-    display: grid;
-  }
-  .top-annun-lbl {
+  body.hw-honeywell .pill-annun-row { display: none; }
+  body.hw-honeywell .hw-annun-bar { display: grid; }
+  .hw-annun-lbl {
     font-size: 7.5px;
     font-weight: 800;
-    letter-spacing: 0.5px;
     color: #363e47;
-    line-height: 1.1;
   }
-  .top-annun-lbl.lit-g { color: #22c55e; text-shadow: 0 0 5px rgba(34,197,94,0.8); }
+  .hw-annun-lbl.lit-g { color: #22c55e; text-shadow: 0 0 5px rgba(34,197,94,0.8); }
 
   .screen-section {
     display: grid;
-    grid-template-columns: 32px 14px 1fr 14px 32px;
-    gap: 4px;
-    align-items: center;
-    margin-top: 8px;
-    margin-bottom: 12px;
-  }
-  body.hw-honeywell .screen-section {
     grid-template-columns: 32px 1fr 32px;
-    gap: 6px;
-    margin-top: 2px;
+    gap: 8px;
+    align-items: center;
   }
 
+  /* Recessed LSK Pockets matching photo */
   .lsk-col {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    height: 256px;
-    padding-top: 28px;
-    padding-bottom: 22px;
+    height: 248px;
+    padding-top: 24px;
+    padding-bottom: 18px;
   }
 
-  .lsk-btn {
-    height: 24px;
-    background: linear-gradient(180deg, #32383e 0%, #1c2024 85%, #111417 100%);
-    border: 1px solid #0c0e11;
-    border-top: 1px solid rgba(255,255,255,0.22);
+  .lsk-pocket {
+    background: #3a4047;
+    padding: 2px;
     border-radius: 4px;
-    color: #e5e7eb;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.75);
+    position: relative;
+  }
+  .lsk-btn {
+    width: 100%;
+    height: 22px;
+    background: linear-gradient(180deg, #2a2f35 0%, #191c20 85%, #111316 100%);
+    border: 1px solid #0b0d0f;
+    border-top: 1px solid rgba(255,255,255,0.2);
+    border-radius: 3px;
+    color: #f3f4f6;
     font-size: 11px;
     font-weight: 700;
     cursor: pointer;
-    box-shadow: 0 3px 4px rgba(0,0,0,0.75);
+    box-shadow: 0 2px 3px rgba(0,0,0,0.8);
     display: flex;
     align-items: center;
     justify-content: center;
     touch-action: manipulation;
-    position: relative;
   }
-  .lsk-btn:active, .lsk-btn.pressed { transform: translateY(1.5px); box-shadow: 0 1px 2px rgba(0,0,0,0.85); }
+  .lsk-btn:active, .lsk-btn.pressed { transform: translateY(1px); }
 
-  .lsk-col.left .lsk-btn::after {
+  /* White horizontal pointer ticks between LSKs and screen */
+  .lsk-col.left .lsk-pocket::after {
     content: "";
     position: absolute;
-    right: -6px;
+    right: -7px;
+    top: 50%;
+    transform: translateY(-50%);
     width: 5px;
     height: 2px;
-    background: rgba(248, 250, 252, 0.85);
+    background: rgba(248, 250, 252, 0.9);
   }
-  .lsk-col.right .lsk-btn::before {
+  .lsk-col.right .lsk-pocket::before {
     content: "";
     position: absolute;
-    left: -6px;
+    left: -7px;
+    top: 50%;
+    transform: translateY(-50%);
     width: 5px;
     height: 2px;
-    background: rgba(248, 250, 252, 0.85);
+    background: rgba(248, 250, 252, 0.9);
   }
-
-  .annun-strip {
-    height: 236px;
-    background: #111417;
-    border: 1px solid #262c34;
-    border-radius: 3px;
-    box-shadow: inset 0 2px 5px rgba(0,0,0,0.9);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-around;
-    align-items: center;
-    padding: 8px 0;
-  }
-  body.hw-honeywell .annun-strip {
-    display: none;
-  }
-  .annun-lbl {
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
-    font-size: 7.5px;
-    font-weight: 800;
-    letter-spacing: 0.8px;
-    color: #363e47;
-    text-align: center;
-    line-height: 1;
-  }
-  .annun-lbl.lit-g { color: #22c55e; text-shadow: 0 0 5px rgba(34,197,94,0.8); }
 
   .crt-housing {
     background: #14171a;
-    border-radius: 10px;
-    padding: 8px;
-    box-shadow: inset 0 4px 12px rgba(0,0,0,0.95), 0 1px 1px rgba(255,255,255,0.2);
-    border: 2px solid #22272e;
-    position: relative;
+    border-radius: 6px;
+    padding: 6px;
+    box-shadow: inset 0 4px 12px rgba(0,0,0,0.95), 0 1px 0 rgba(255,255,255,0.18);
+    border: 2px solid #252a30;
   }
 
   .crt-screen {
-    background: #040706;
-    height: 256px;
-    border-radius: 5px;
+    background: #060809;
+    height: 248px;
+    border-radius: 4px;
     padding: 6px 8px;
     font-family: "Courier New", Courier, monospace;
     display: flex;
@@ -223,17 +244,17 @@
     justify-content: space-between;
     position: relative;
     overflow: hidden;
-    box-shadow: inset 0 0 18px rgba(0, 255, 102, 0.06);
+    box-shadow: inset 0 0 16px rgba(0, 255, 102, 0.05);
   }
   body.hw-honeywell .crt-screen {
-    border-radius: 12px;
-    box-shadow: inset 0 0 28px rgba(0, 255, 102, 0.12);
+    border-radius: 11px;
+    box-shadow: inset 0 0 26px rgba(0, 255, 102, 0.12);
   }
   .crt-screen::after {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0) 48%);
+    background: linear-gradient(135deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0) 48%);
     pointer-events: none;
   }
 
@@ -255,16 +276,25 @@
   .a { color: #f59e0b; text-shadow: 0 0 5px rgba(245,158,11,0.45); }
   .m { color: #e879f9; text-shadow: 0 0 5px rgba(232,121,249,0.45); }
 
+  /* Lower Keypad Deck matching photo */
+  .lower-deck {
+    background: linear-gradient(180deg, #525b64 0%, #464e56 100%);
+    border: 1px solid #353b42;
+    border-radius: 4px;
+    padding: 10px 14px 12px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.16);
+  }
+
   .keypad-top-wrap {
     display: grid;
     grid-template-columns: 6fr 0.72fr;
-    gap: 6px;
+    gap: 8px;
     margin-bottom: 8px;
   }
   .keypad-top {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
-    gap: 5px;
+    gap: 6px;
   }
   .brt-rocker {
     display: flex;
@@ -280,41 +310,42 @@
 
   .keypad-mid {
     display: grid;
-    grid-template-columns: 1.15fr 2.4fr;
-    gap: 8px;
+    grid-template-columns: 1.15fr 2.45fr;
+    gap: 10px;
   }
   .left-block {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 6px;
   }
   .slew-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 5px;
+    gap: 6px;
     margin-bottom: 4px;
   }
   .num-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 5px;
+    gap: 6px;
     justify-items: center;
   }
   .alpha-grid {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    gap: 5px;
+    gap: 6px;
+    padding-top: 24px;
   }
 
   .key {
-    background: linear-gradient(180deg, #2d3339 0%, #1b1f23 85%, #111316 100%);
-    border: 1px solid #0a0c0e;
-    border-top: 1px solid rgba(255,255,255,0.22);
-    border-radius: 5px;
+    background: linear-gradient(180deg, #2b3036 0%, #1a1d21 85%, #111316 100%);
+    border: 1px solid #090b0d;
+    border-top: 1px solid rgba(255,255,255,0.2);
+    border-radius: 4px;
     color: #f3efe6;
     font-weight: 700;
     cursor: pointer;
-    box-shadow: 0 3px 4px rgba(0,0,0,0.75);
+    box-shadow: 0 3px 4px rgba(0,0,0,0.8);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -330,36 +361,36 @@
     text-shadow: 0 0 6px rgba(255, 178, 70, 0.75);
   }
 
-  .fn-key { height: 34px; font-size: 9.5px; line-height: 1.05; padding: 2px; }
-  .alpha-key { height: 35px; font-size: 13px; }
+  .fn-key { height: 32px; font-size: 9.5px; line-height: 1.05; padding: 2px; }
+  .alpha-key { height: 34px; font-size: 13px; }
 
   .tactile {
-    border: 1.5px solid rgba(248, 250, 252, 0.75);
-    box-shadow: inset 0 0 0 1px #111316, 0 3px 4px rgba(0,0,0,0.75);
+    border: 1.5px solid rgba(248, 250, 252, 0.85);
+    box-shadow: inset 0 0 0 1px #111316, 0 3px 4px rgba(0,0,0,0.8);
   }
   body.hw-honeywell .tactile {
-    border: 1px solid #0a0c0e;
-    border-top: 1px solid rgba(255,255,255,0.22);
-    box-shadow: 0 3px 4px rgba(0,0,0,0.75);
+    border: 1px solid #090b0d;
+    border-top: 1px solid rgba(255,255,255,0.2);
+    box-shadow: 0 3px 4px rgba(0,0,0,0.8);
   }
 
   .num-key {
-    width: 34px;
-    height: 34px;
+    width: 33px;
+    height: 33px;
     border-radius: 50%;
     font-size: 13px;
   }
   body.hw-honeywell .num-key {
     width: 100%;
-    height: 33px;
-    border-radius: 5px;
+    height: 32px;
+    border-radius: 4px;
   }
 </style>
 </head>
-<body class="night-integ hw-honeywell">
+<body class="night-integ">
 
 <div class="top-bar">
-  <button id="hwBtn" class="hw-active" onclick="toggleHardware()">MODEL: HONEYWELL</button>
+  <button id="hwBtn" class="hw-active" onclick="toggleHardware()">MODEL: THALES LCD</button>
   <button onclick="loadDemoRoute()">DEMO ROUTE (TAL888)</button>
   <button onclick="showDbInfo()">DB STATUS</button>
   <button onclick="document.getElementById('navFile').click()">LOAD NAVDATA</button>
@@ -371,140 +402,144 @@
 <div class="mcdu-bezel">
   <div class="dzus tl"></div>
   <div class="dzus tr"></div>
+  <div class="dzus ml"></div>
+  <div class="dzus mr"></div>
   <div class="dzus bl"></div>
   <div class="dzus br"></div>
 
-  <div class="top-annun-bar">
-    <span class="top-annun-lbl">FAIL</span>
-    <span class="top-annun-lbl">FMGC</span>
-    <span class="top-annun-lbl">MCDU</span>
-    <span class="top-annun-lbl lit-g">FM1</span>
-    <span class="top-annun-lbl">IND</span>
-    <span class="top-annun-lbl lit-g">RDY</span>
-    <span class="top-annun-lbl">FM2</span>
-  </div>
-
-  <div class="screen-section">
-    <div class="lsk-col left">
-      <button class="lsk-btn" onclick="pressLSK('1L')">&ndash;</button>
-      <button class="lsk-btn" onclick="pressLSK('2L')">&ndash;</button>
-      <button class="lsk-btn" onclick="pressLSK('3L')">&ndash;</button>
-      <button class="lsk-btn" onclick="pressLSK('4L')">&ndash;</button>
-      <button class="lsk-btn" onclick="pressLSK('5L')">&ndash;</button>
-      <button class="lsk-btn" onclick="pressLSK('6L')">&ndash;</button>
+  <div class="upper-deck">
+    <!-- 5 Rounded Annunciator Windows across top (matching reference photo) -->
+    <div class="pill-annun-row">
+      <div class="pill-win">FAIL</div>
+      <div class="pill-win">FMGC</div>
+      <div class="pill-win">MCDU</div>
+      <div class="pill-win lit-g">FM1</div>
+      <div class="pill-win lit-g">RDY</div>
     </div>
 
-    <div class="annun-strip">
-      <span class="annun-lbl">FAIL</span>
-      <span class="annun-lbl">FMGC</span>
-      <span class="annun-lbl">MCDU</span>
+    <!-- Optional Honeywell CRT 7-slot horizontal bar -->
+    <div class="hw-annun-bar">
+      <span class="hw-annun-lbl">FAIL</span>
+      <span class="hw-annun-lbl">FMGC</span>
+      <span class="hw-annun-lbl">MCDU</span>
+      <span class="hw-annun-lbl lit-g">FM1</span>
+      <span class="hw-annun-lbl">IND</span>
+      <span class="hw-annun-lbl lit-g">RDY</span>
+      <span class="hw-annun-lbl">FM2</span>
     </div>
 
-    <div class="crt-housing">
-      <div id="crtScreen" class="crt-screen"></div>
-    </div>
-
-    <div class="annun-strip">
-      <span class="annun-lbl lit-g">FM1</span>
-      <span class="annun-lbl">IND</span>
-      <span class="annun-lbl lit-g">RDY</span>
-    </div>
-
-    <div class="lsk-col right">
-      <button class="lsk-btn" onclick="pressLSK('1R')">&ndash;</button>
-      <button class="lsk-btn" onclick="pressLSK('2R')">&ndash;</button>
-      <button class="lsk-btn" onclick="pressLSK('3R')">&ndash;</button>
-      <button class="lsk-btn" onclick="pressLSK('4R')">&ndash;</button>
-      <button class="lsk-btn" onclick="pressLSK('5R')">&ndash;</button>
-      <button class="lsk-btn" onclick="pressLSK('6R')">&ndash;</button>
-    </div>
-  </div>
-
-  <div class="keypad-top-wrap">
-    <div class="keypad-top">
-      <button class="key fn-key" onclick="setPage('DIR')">DIR</button>
-      <button class="key fn-key" onclick="setPage('PROG')">PROG</button>
-      <button class="key fn-key" onclick="setPage('PERF')">PERF</button>
-      <button class="key fn-key" onclick="setPage('INIT')">INIT</button>
-      <button class="key fn-key" onclick="setPage('DATA')">DATA</button>
-      <button class="key fn-key"></button>
-
-      <button class="key fn-key" onclick="setPage('FPLN')">F-PLN</button>
-      <button class="key fn-key" onclick="setPage('RADNAV')">RAD<br>NAV</button>
-      <button class="key fn-key" onclick="setPage('FUEL')">FUEL<br>PRED</button>
-      <button class="key fn-key" onclick="setPage('SECFPLN')">SEC<br>F-PLN</button>
-      <button class="key fn-key" onclick="setPage('ATCCOMM')">ATC<br>COMM</button>
-      <button class="key fn-key" onclick="setPage('MENU')">MCDU<br>MENU</button>
-    </div>
-    <div class="brt-rocker">
-      <button class="key" onclick="adjustBrt(0.15)">BRT</button>
-      <button class="key" onclick="adjustBrt(-0.15)">DIM</button>
-    </div>
-  </div>
-
-  <div class="keypad-mid">
-    <div class="left-block">
-      <button class="key fn-key" onclick="jumpAirport()">AIR PORT</button>
-
-      <div class="slew-grid">
-        <button class="key fn-key" data-k="ArrowLeft" onclick="slew('LEFT')">&larr;</button>
-        <button class="key fn-key" data-k="ArrowUp" onclick="slew('UP')">&uarr;</button>
-        <button class="key fn-key" data-k="ArrowRight" onclick="slew('RIGHT')">&rarr;</button>
-        <button class="key fn-key" data-k="ArrowDown" onclick="slew('DOWN')">&darr;</button>
+    <div class="screen-section">
+      <div class="lsk-col left">
+        <div class="lsk-pocket"><button class="lsk-btn" onclick="pressLSK('1L')">&ndash;</button></div>
+        <div class="lsk-pocket"><button class="lsk-btn" onclick="pressLSK('2L')">&ndash;</button></div>
+        <div class="lsk-pocket"><button class="lsk-btn" onclick="pressLSK('3L')">&ndash;</button></div>
+        <div class="lsk-pocket"><button class="lsk-btn" onclick="pressLSK('4L')">&ndash;</button></div>
+        <div class="lsk-pocket"><button class="lsk-btn" onclick="pressLSK('5L')">&ndash;</button></div>
+        <div class="lsk-pocket"><button class="lsk-btn" onclick="pressLSK('6L')">&ndash;</button></div>
       </div>
 
-      <div class="num-grid">
-        <button class="key num-key" data-k="1" onclick="typeChar('1')">1</button>
-        <button class="key num-key" data-k="2" onclick="typeChar('2')">2</button>
-        <button class="key num-key" data-k="3" onclick="typeChar('3')">3</button>
-        <button class="key num-key" data-k="4" onclick="typeChar('4')">4</button>
-        <button class="key num-key" data-k="5" onclick="typeChar('5')">5</button>
-        <button class="key num-key" data-k="6" onclick="typeChar('6')">6</button>
-        <button class="key num-key" data-k="7" onclick="typeChar('7')">7</button>
-        <button class="key num-key" data-k="8" onclick="typeChar('8')">8</button>
-        <button class="key num-key" data-k="9" onclick="typeChar('9')">9</button>
-        <button class="key num-key" data-k="." onclick="typeChar('.')">.</button>
-        <button class="key num-key" data-k="0" onclick="typeChar('0')">0</button>
-        <button class="key num-key" data-k="-" onclick="toggleSign()">+/-</button>
+      <div class="crt-housing">
+        <div id="crtScreen" class="crt-screen"></div>
+      </div>
+
+      <div class="lsk-col right">
+        <div class="lsk-pocket"><button class="lsk-btn" onclick="pressLSK('1R')">&ndash;</button></div>
+        <div class="lsk-pocket"><button class="lsk-btn" onclick="pressLSK('2R')">&ndash;</button></div>
+        <div class="lsk-pocket"><button class="lsk-btn" onclick="pressLSK('3R')">&ndash;</button></div>
+        <div class="lsk-pocket"><button class="lsk-btn" onclick="pressLSK('4R')">&ndash;</button></div>
+        <div class="lsk-pocket"><button class="lsk-btn" onclick="pressLSK('5R')">&ndash;</button></div>
+        <div class="lsk-pocket"><button class="lsk-btn" onclick="pressLSK('6R')">&ndash;</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="lower-deck">
+    <div class="keypad-top-wrap">
+      <div class="keypad-top">
+        <button class="key fn-key" onclick="setPage('DIR')">DIR</button>
+        <button class="key fn-key" onclick="setPage('PROG')">PROG</button>
+        <button class="key fn-key" onclick="setPage('PERF')">PERF</button>
+        <button class="key fn-key" onclick="setPage('INIT')">INIT</button>
+        <button class="key fn-key" onclick="setPage('DATA')">DATA</button>
+        <button class="key fn-key"></button>
+
+        <button class="key fn-key" onclick="setPage('FPLN')">F-PLN</button>
+        <button class="key fn-key" onclick="setPage('RADNAV')">RAD<br>NAV</button>
+        <button class="key fn-key" onclick="setPage('FUEL')">FUEL<br>PRED</button>
+        <button class="key fn-key" onclick="setPage('SECFPLN')">SEC<br>F-PLN</button>
+        <button class="key fn-key" onclick="setPage('ATCCOMM')">ATC<br>COMM</button>
+        <button class="key fn-key" onclick="setPage('MENU')">MCDU<br>MENU</button>
+      </div>
+      <div class="brt-rocker">
+        <button class="key" onclick="adjustBrt(0.15)">BRT</button>
+        <button class="key" onclick="adjustBrt(-0.15)">DIM</button>
       </div>
     </div>
 
-    <div class="alpha-grid">
-      <button class="key alpha-key" data-k="A" onclick="typeChar('A')">A</button>
-      <button class="key alpha-key" data-k="B" onclick="typeChar('B')">B</button>
-      <button class="key alpha-key" data-k="C" onclick="typeChar('C')">C</button>
-      <button class="key alpha-key" data-k="D" onclick="typeChar('D')">D</button>
-      <button class="key alpha-key tactile" data-k="E" onclick="typeChar('E')">E</button>
+    <div class="keypad-mid">
+      <div class="left-block">
+        <button class="key fn-key" onclick="jumpAirport()">AIR<br>PORT</button>
 
-      <button class="key alpha-key" data-k="F" onclick="typeChar('F')">F</button>
-      <button class="key alpha-key" data-k="G" onclick="typeChar('G')">G</button>
-      <button class="key alpha-key" data-k="H" onclick="typeChar('H')">H</button>
-      <button class="key alpha-key" data-k="I" onclick="typeChar('I')">I</button>
-      <button class="key alpha-key" data-k="J" onclick="typeChar('J')">J</button>
+        <div class="slew-grid">
+          <button class="key fn-key" data-k="ArrowLeft" onclick="slew('LEFT')">&larr;</button>
+          <button class="key fn-key" data-k="ArrowUp" onclick="slew('UP')">&uarr;</button>
+          <button class="key fn-key" data-k="ArrowRight" onclick="slew('RIGHT')">&rarr;</button>
+          <button class="key fn-key" data-k="ArrowDown" onclick="slew('DOWN')">&darr;</button>
+        </div>
 
-      <button class="key alpha-key" data-k="K" onclick="typeChar('K')">K</button>
-      <button class="key alpha-key" data-k="L" onclick="typeChar('L')">L</button>
-      <button class="key alpha-key" data-k="M" onclick="typeChar('M')">M</button>
-      <button class="key alpha-key tactile" data-k="N" onclick="typeChar('N')">N</button>
-      <button class="key alpha-key" data-k="O" onclick="typeChar('O')">O</button>
+        <div class="num-grid">
+          <button class="key num-key" data-k="1" onclick="typeChar('1')">1</button>
+          <button class="key num-key" data-k="2" onclick="typeChar('2')">2</button>
+          <button class="key num-key" data-k="3" onclick="typeChar('3')">3</button>
+          <button class="key num-key" data-k="4" onclick="typeChar('4')">4</button>
+          <button class="key num-key" data-k="5" onclick="typeChar('5')">5</button>
+          <button class="key num-key" data-k="6" onclick="typeChar('6')">6</button>
+          <button class="key num-key" data-k="7" onclick="typeChar('7')">7</button>
+          <button class="key num-key" data-k="8" onclick="typeChar('8')">8</button>
+          <button class="key num-key" data-k="9" onclick="typeChar('9')">9</button>
+          <button class="key num-key" data-k="." onclick="typeChar('.')">.</button>
+          <button class="key num-key" data-k="0" onclick="typeChar('0')">0</button>
+          <button class="key num-key" data-k="-" onclick="toggleSign()">+/-</button>
+        </div>
+      </div>
 
-      <button class="key alpha-key" data-k="P" onclick="typeChar('P')">P</button>
-      <button class="key alpha-key" data-k="Q" onclick="typeChar('Q')">Q</button>
-      <button class="key alpha-key" data-k="R" onclick="typeChar('R')">R</button>
-      <button class="key alpha-key tactile" data-k="S" onclick="typeChar('S')">S</button>
-      <button class="key alpha-key" data-k="T" onclick="typeChar('T')">T</button>
+      <div class="alpha-grid">
+        <button class="key alpha-key" data-k="A" onclick="typeChar('A')">A</button>
+        <button class="key alpha-key" data-k="B" onclick="typeChar('B')">B</button>
+        <button class="key alpha-key" data-k="C" onclick="typeChar('C')">C</button>
+        <button class="key alpha-key" data-k="D" onclick="typeChar('D')">D</button>
+        <button class="key alpha-key tactile" data-k="E" onclick="typeChar('E')">E</button>
 
-      <button class="key alpha-key" data-k="U" onclick="typeChar('U')">U</button>
-      <button class="key alpha-key" data-k="V" onclick="typeChar('V')">V</button>
-      <button class="key alpha-key tactile" data-k="W" onclick="typeChar('W')">W</button>
-      <button class="key alpha-key" data-k="X" onclick="typeChar('X')">X</button>
-      <button class="key alpha-key" data-k="Y" onclick="typeChar('Y')">Y</button>
+        <button class="key alpha-key" data-k="F" onclick="typeChar('F')">F</button>
+        <button class="key alpha-key" data-k="G" onclick="typeChar('G')">G</button>
+        <button class="key alpha-key" data-k="H" onclick="typeChar('H')">H</button>
+        <button class="key alpha-key" data-k="I" onclick="typeChar('I')">I</button>
+        <button class="key alpha-key" data-k="J" onclick="typeChar('J')">J</button>
 
-      <button class="key alpha-key" data-k="Z" onclick="typeChar('Z')">Z</button>
-      <button class="key alpha-key" data-k="/" onclick="typeChar('/')">/</button>
-      <button class="key alpha-key" data-k=" " onclick="typeChar(' ')">SP</button>
-      <button class="key alpha-key" style="font-size:11px;" onclick="typeChar('Δ')">OVFY<br>&Delta;</button>
-      <button class="key alpha-key" data-k="Backspace" style="font-size:11px;" onclick="pressCLR()">CLR</button>
+        <button class="key alpha-key" data-k="K" onclick="typeChar('K')">K</button>
+        <button class="key alpha-key" data-k="L" onclick="typeChar('L')">L</button>
+        <button class="key alpha-key" data-k="M" onclick="typeChar('M')">M</button>
+        <button class="key alpha-key tactile" data-k="N" onclick="typeChar('N')">N</button>
+        <button class="key alpha-key" data-k="O" onclick="typeChar('O')">O</button>
+
+        <button class="key alpha-key" data-k="P" onclick="typeChar('P')">P</button>
+        <button class="key alpha-key" data-k="Q" onclick="typeChar('Q')">Q</button>
+        <button class="key alpha-key" data-k="R" onclick="typeChar('R')">R</button>
+        <button class="key alpha-key tactile" data-k="S" onclick="typeChar('S')">S</button>
+        <button class="key alpha-key" data-k="T" onclick="typeChar('T')">T</button>
+
+        <button class="key alpha-key" data-k="U" onclick="typeChar('U')">U</button>
+        <button class="key alpha-key" data-k="V" onclick="typeChar('V')">V</button>
+        <button class="key alpha-key tactile" data-k="W" onclick="typeChar('W')">W</button>
+        <button class="key alpha-key" data-k="X" onclick="typeChar('X')">X</button>
+        <button class="key alpha-key" data-k="Y" onclick="typeChar('Y')">Y</button>
+
+        <button class="key alpha-key" data-k="Z" onclick="typeChar('Z')">Z</button>
+        <button class="key alpha-key" data-k="/" onclick="typeChar('/')">/</button>
+        <button class="key alpha-key" data-k=" " onclick="typeChar(' ')">SP</button>
+        <button class="key alpha-key" style="font-size:11px;" onclick="typeChar('Δ')">OVFY<br>&Delta;</button>
+        <button class="key alpha-key" data-k="Backspace" style="font-size:11px;" onclick="pressCLR()">CLR</button>
+      </div>
     </div>
   </div>
 </div>
@@ -534,7 +569,7 @@
   function toggleHardware() {
     document.body.classList.toggle("hw-honeywell");
     const isHw = document.body.classList.contains("hw-honeywell");
-    document.getElementById("hwBtn").textContent = isHw ? "MODEL: HONEYWELL" : "MODEL: THALES";
+    document.getElementById("hwBtn").textContent = isHw ? "MODEL: HONEYWELL CRT" : "MODEL: THALES LCD";
     if (window.state && typeof render === "function") {
       render();
       applyHardwareAcStatus();
