@@ -44,12 +44,12 @@
 
   .mcdu-bezel {
     width: 100%;
-    max-width: 490px;
+    max-width: 500px;
     background:
       radial-gradient(circle at 20% 15%, rgba(255,255,255,0.09), transparent 45%),
       linear-gradient(160deg, #5c6f82 0%, #4a5b6c 55%, #3b4958 100%);
     border-radius: 16px;
-    padding: 14px 12px 18px;
+    padding: 14px 10px 18px;
     box-shadow:
       0 22px 45px rgba(0,0,0,0.85),
       inset 0 2px 2px rgba(255,255,255,0.28),
@@ -83,8 +83,8 @@
 
   .screen-section {
     display: grid;
-    grid-template-columns: 34px 1fr 34px;
-    gap: 6px;
+    grid-template-columns: 32px 14px 1fr 14px 32px;
+    gap: 4px;
     align-items: center;
     margin-top: 8px;
     margin-bottom: 12px;
@@ -114,8 +114,54 @@
     align-items: center;
     justify-content: center;
     touch-action: manipulation;
+    position: relative;
   }
   .lsk-btn:active, .lsk-btn.pressed { transform: translateY(1.5px); box-shadow: 0 1px 2px rgba(0,0,0,0.85); }
+
+  /* White pointer ticks bridging LSKs to screen */
+  .lsk-col.left .lsk-btn::after {
+    content: "";
+    position: absolute;
+    right: -6px;
+    width: 5px;
+    height: 2px;
+    background: rgba(248, 250, 252, 0.85);
+  }
+  .lsk-col.right .lsk-btn::before {
+    content: "";
+    position: absolute;
+    left: -6px;
+    width: 5px;
+    height: 2px;
+    background: rgba(248, 250, 252, 0.85);
+  }
+
+  /* Vertical Side Annunciator Strips */
+  .annun-strip {
+    height: 236px;
+    background: #111417;
+    border: 1px solid #262c34;
+    border-radius: 3px;
+    box-shadow: inset 0 2px 5px rgba(0,0,0,0.9);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    align-items: center;
+    padding: 8px 0;
+  }
+  .annun-lbl {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 7.5px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    color: #363e47;
+    text-align: center;
+    line-height: 1;
+  }
+  .annun-lbl.lit-g { color: #22c55e; text-shadow: 0 0 5px rgba(34,197,94,0.8); }
+  .annun-lbl.lit-a { color: #f59e0b; text-shadow: 0 0 5px rgba(245,158,11,0.8); }
+  .annun-lbl.lit-w { color: #f8fafc; text-shadow: 0 0 5px rgba(248,250,252,0.7); }
 
   .crt-housing {
     background: #14171a;
@@ -165,12 +211,30 @@
   .a { color: #f59e0b; text-shadow: 0 0 5px rgba(245,158,11,0.45); }
   .m { color: #e879f9; text-shadow: 0 0 5px rgba(232,121,249,0.45); }
 
+  /* Top function keys + dedicated 7th column for vertical BRT/DIM rocker */
+  .keypad-top-wrap {
+    display: grid;
+    grid-template-columns: 6fr 0.72fr;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
   .keypad-top {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
     gap: 5px;
-    margin-bottom: 8px;
   }
+  .brt-rocker {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    height: 100%;
+  }
+  .brt-rocker button {
+    flex: 1;
+    font-size: 9px;
+    padding: 0;
+  }
+
   .keypad-mid {
     display: grid;
     grid-template-columns: 1.15fr 2.4fr;
@@ -235,16 +299,6 @@
     border-radius: 50%;
     font-size: 13px;
   }
-  .brt-rocker {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .brt-rocker button {
-    height: 16px;
-    font-size: 8.5px;
-    padding: 0;
-  }
 </style>
 </head>
 <body class="night-integ">
@@ -265,7 +319,7 @@
   <div class="dzus br"></div>
 
   <div class="screen-section">
-    <div class="lsk-col">
+    <div class="lsk-col left">
       <button class="lsk-btn" onclick="pressLSK('1L')">&ndash;</button>
       <button class="lsk-btn" onclick="pressLSK('2L')">&ndash;</button>
       <button class="lsk-btn" onclick="pressLSK('3L')">&ndash;</button>
@@ -274,11 +328,23 @@
       <button class="lsk-btn" onclick="pressLSK('6L')">&ndash;</button>
     </div>
 
+    <div class="annun-strip">
+      <span class="annun-lbl">FAIL</span>
+      <span class="annun-lbl">FMGC</span>
+      <span class="annun-lbl">MCDU</span>
+    </div>
+
     <div class="crt-housing">
       <div id="crtScreen" class="crt-screen"></div>
     </div>
 
-    <div class="lsk-col">
+    <div class="annun-strip">
+      <span class="annun-lbl lit-g">FM1</span>
+      <span class="annun-lbl">IND</span>
+      <span class="annun-lbl lit-g">RDY</span>
+    </div>
+
+    <div class="lsk-col right">
       <button class="lsk-btn" onclick="pressLSK('1R')">&ndash;</button>
       <button class="lsk-btn" onclick="pressLSK('2R')">&ndash;</button>
       <button class="lsk-btn" onclick="pressLSK('3R')">&ndash;</button>
@@ -288,31 +354,31 @@
     </div>
   </div>
 
-  <div class="keypad-top">
-    <button class="key fn-key" onclick="setPage('DIR')">DIR</button>
-    <button class="key fn-key" onclick="setPage('PROG')">PROG</button>
-    <button class="key fn-key" onclick="setPage('PERF')">PERF</button>
-    <button class="key fn-key" onclick="setPage('INIT')">INIT</button>
-    <button class="key fn-key" onclick="setPage('DATA')">DATA</button>
-    <button class="key fn-key"></button>
+  <div class="keypad-top-wrap">
+    <div class="keypad-top">
+      <button class="key fn-key" onclick="setPage('DIR')">DIR</button>
+      <button class="key fn-key" onclick="setPage('PROG')">PROG</button>
+      <button class="key fn-key" onclick="setPage('PERF')">PERF</button>
+      <button class="key fn-key" onclick="setPage('INIT')">INIT</button>
+      <button class="key fn-key" onclick="setPage('DATA')">DATA</button>
+      <button class="key fn-key"></button>
 
-    <button class="key fn-key" onclick="setPage('FPLN')">F-PLN</button>
-    <button class="key fn-key" onclick="setPage('RADNAV')">RAD<br>NAV</button>
-    <button class="key fn-key" onclick="setPage('FUEL')">FUEL<br>PRED</button>
-    <button class="key fn-key" onclick="setPage('SECFPLN')">SEC<br>F-PLN</button>
-    <button class="key fn-key" onclick="setPage('ATCCOMM')">ATC<br>COMM</button>
-    <button class="key fn-key" onclick="setPage('MENU')">MCDU<br>MENU</button>
+      <button class="key fn-key" onclick="setPage('FPLN')">F-PLN</button>
+      <button class="key fn-key" onclick="setPage('RADNAV')">RAD<br>NAV</button>
+      <button class="key fn-key" onclick="setPage('FUEL')">FUEL<br>PRED</button>
+      <button class="key fn-key" onclick="setPage('SECFPLN')">SEC<br>F-PLN</button>
+      <button class="key fn-key" onclick="setPage('ATCCOMM')">ATC<br>COMM</button>
+      <button class="key fn-key" onclick="setPage('MENU')">MCDU<br>MENU</button>
+    </div>
+    <div class="brt-rocker">
+      <button class="key" onclick="adjustBrt(0.15)">BRT</button>
+      <button class="key" onclick="adjustBrt(-0.15)">DIM</button>
+    </div>
   </div>
 
   <div class="keypad-mid">
     <div class="left-block">
-      <div style="display:grid; grid-template-columns:1.6fr 1fr; gap:5px;">
-        <button class="key fn-key" onclick="jumpAirport()">AIR<br>PORT</button>
-        <div class="brt-rocker">
-          <button class="key" onclick="adjustBrt(0.15)">BRT</button>
-          <button class="key" onclick="adjustBrt(-0.15)">DIM</button>
-        </div>
-      </div>
+      <button class="key fn-key" onclick="jumpAirport()">AIR PORT</button>
 
       <div class="slew-grid">
         <button class="key fn-key" data-k="ArrowLeft" onclick="slew('LEFT')">&larr;</button>
