@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.json">
-<title>A320 Thales / Honeywell MCDU Trainer</title>
+<title>A320 MCDU Trainer - Exact Faceplate</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
   body {
@@ -47,15 +47,15 @@
     color: #fff;
   }
 
-  /* Exact Slate-Grey Powder-Coated Faceplate from Photo */
+  /* Outer Metallic Bezel matching image_r2Rwt3.png */
   .mcdu-bezel {
     width: 100%;
-    max-width: 480px;
+    max-width: 472px;
     background:
       radial-gradient(circle at 25% 12%, rgba(255,255,255,0.08), transparent 45%),
       linear-gradient(175deg, #5d6770 0%, #505962 50%, #434b53 100%);
-    border-radius: 8px;
-    padding: 8px 8px 10px;
+    border-radius: 7px;
+    padding: 6px 6px 8px;
     box-shadow:
       0 22px 45px rgba(0,0,0,0.85),
       inset 0 1px 1px rgba(255,255,255,0.28),
@@ -64,71 +64,71 @@
     position: relative;
   }
 
-  /* 6 Dzus Fasteners matching exact photo positions (top, mid, bottom) */
+  /* 6 Dzus Fasteners matching exact photo positions */
   .dzus {
     position: absolute;
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
     border-radius: 50%;
     background: radial-gradient(circle at 35% 35%, #d1d5db, #6b7280 75%, #374151);
     box-shadow: inset 0 1px 2px rgba(255,255,255,0.75), 0 1px 3px rgba(0,0,0,0.85);
-    z-index: 5;
+    z-index: 6;
   }
   .dzus::after {
     content: "";
     position: absolute;
-    top: 7px;
-    left: 3px;
+    top: 6.5px;
+    left: 2.5px;
     width: 10px;
-    height: 1.8px;
+    height: 1.6px;
     background: #1f2937;
     transform: rotate(-30deg);
   }
   .dzus::before {
     content: "";
     position: absolute;
-    top: 3px;
-    left: 7px;
-    width: 1.8px;
+    top: 2.5px;
+    left: 6.5px;
+    width: 1.6px;
     height: 10px;
     background: #1f2937;
     transform: rotate(-30deg);
   }
-  .dzus.tl { top: 6px; left: 6px; }
-  .dzus.tr { top: 6px; right: 6px; }
-  .dzus.ml { top: 300px; left: 6px; }
-  .dzus.mr { top: 300px; right: 6px; }
-  .dzus.bl { bottom: 38px; left: 6px; }
-  .dzus.br { bottom: 38px; right: 6px; }
+  .dzus.tl { top: 5px; left: 5px; }
+  .dzus.tr { top: 5px; right: 5px; }
+  .dzus.ml { top: 284px; left: 5px; }
+  .dzus.mr { top: 284px; right: 5px; }
+  .dzus.bl { bottom: 32px; left: 5px; }
+  .dzus.br { bottom: 32px; right: 5px; }
 
-  /* Upper Display Module */
+  /* Upper Display Deck */
   .upper-deck {
     background: linear-gradient(180deg, #545d66 0%, #485058 100%);
     border: 1px solid #353b42;
     border-radius: 4px;
-    padding: 8px 10px 10px;
-    margin-bottom: 6px;
+    padding: 7px 6px 9px;
+    margin-bottom: 5px;
     box-shadow: inset 0 1px 0 rgba(255,255,255,0.16);
   }
 
-  /* 5 Rounded Pill Annunciator Windows across top (from photo) */
+  /* 5 Rounded Pill Annunciator Windows across top */
   .pill-annun-row {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     gap: 10px;
-    padding: 0 42px;
-    margin-bottom: 10px;
+    padding: 0 54px;
+    margin-bottom: 9px;
   }
   .pill-win {
-    height: 14px;
+    height: 13px;
     background: #0d0f12;
-    border-radius: 7px;
+    border-radius: 6.5px;
     border: 1.5px solid #2b3036;
     box-shadow: inset 0 2px 4px rgba(0,0,0,0.95), 0 1px 0 rgba(255,255,255,0.18);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 7px;
+    font-size: 6.5px;
     font-weight: 800;
     letter-spacing: 0.4px;
     color: transparent;
@@ -138,7 +138,7 @@
     text-shadow: 0 0 5px rgba(34,197,94,0.85);
   }
 
-  /* Honeywell 7-slot horizontal bar (only when switched to Honeywell CRT) */
+  /* Honeywell 7-slot horizontal bar (when switched to Honeywell CRT) */
   .hw-annun-bar {
     display: none;
     grid-template-columns: repeat(7, 1fr);
@@ -147,55 +147,94 @@
     border: 1px solid #262c34;
     border-radius: 4px;
     padding: 4px 6px;
-    margin: 0 36px 8px;
+    margin: 0 46px 8px;
     box-shadow: inset 0 2px 5px rgba(0,0,0,0.9);
     text-align: center;
   }
   body.hw-honeywell .pill-annun-row { display: none; }
   body.hw-honeywell .hw-annun-bar { display: grid; }
-  .hw-annun-lbl {
-    font-size: 7.5px;
-    font-weight: 800;
-    color: #363e47;
-  }
+  .hw-annun-lbl { font-size: 7.5px; font-weight: 800; color: #363e47; }
   .hw-annun-lbl.lit-g { color: #22c55e; text-shadow: 0 0 5px rgba(34,197,94,0.8); }
 
+  /* Screen row with outer vertical light bars + LSK columns + pointer ticks + CRT */
   .screen-section {
     display: grid;
-    grid-template-columns: 32px 1fr 32px;
-    gap: 8px;
+    grid-template-columns: 12px 28px 1fr 28px 12px;
+    gap: 5px;
     align-items: center;
   }
 
-  /* Recessed LSK Pockets matching photo */
+  /* Outer Left & Right Vertical Status Bar Light Strips (seen outside LSKs in photo) */
+  .outer-status-strip {
+    height: 236px;
+    background: #111417;
+    border: 1.5px solid #292e34;
+    border-radius: 3px;
+    box-shadow: inset 0 2px 5px rgba(0,0,0,0.95), 0 1px 0 rgba(255,255,255,0.16);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    position: relative;
+  }
+  .strip-hole {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #23272c;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.9);
+  }
+  .strip-bar {
+    width: 5px;
+    flex: 1;
+    margin: 6px 0 4px;
+    background: #0a0c0e;
+    border-radius: 2px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    align-items: center;
+  }
+  .annun-text {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 7px;
+    font-weight: 800;
+    letter-spacing: 0.7px;
+    color: #2c333b;
+  }
+  .annun-text.lit-g { color: #22c55e; text-shadow: 0 0 5px rgba(34,197,94,0.85); }
+
+  /* Recessed LSK Pockets matching exact photo proportions */
   .lsk-col {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    height: 248px;
-    padding-top: 24px;
-    padding-bottom: 18px;
+    height: 236px;
+    padding-top: 22px;
+    padding-bottom: 16px;
   }
 
   .lsk-pocket {
-    background: #3a4047;
+    background: #353b42;
     padding: 2px;
-    border-radius: 4px;
-    box-shadow: inset 0 1px 3px rgba(0,0,0,0.75);
+    border-radius: 3px;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.85);
     position: relative;
   }
   .lsk-btn {
     width: 100%;
-    height: 22px;
+    height: 18px;
     background: linear-gradient(180deg, #2a2f35 0%, #191c20 85%, #111316 100%);
     border: 1px solid #0b0d0f;
-    border-top: 1px solid rgba(255,255,255,0.2);
-    border-radius: 3px;
+    border-top: 1px solid rgba(255,255,255,0.22);
+    border-radius: 2.5px;
     color: #f3f4f6;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 700;
     cursor: pointer;
-    box-shadow: 0 2px 3px rgba(0,0,0,0.8);
+    box-shadow: 0 2px 3px rgba(0,0,0,0.85);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -203,41 +242,41 @@
   }
   .lsk-btn:active, .lsk-btn.pressed { transform: translateY(1px); }
 
-  /* White horizontal pointer ticks between LSKs and screen */
+  /* Crisp White Horizontal Pointer Ticks between LSKs and Screen */
   .lsk-col.left .lsk-pocket::after {
     content: "";
     position: absolute;
-    right: -7px;
+    right: -6px;
     top: 50%;
     transform: translateY(-50%);
     width: 5px;
     height: 2px;
-    background: rgba(248, 250, 252, 0.9);
+    background: rgba(248, 250, 252, 0.92);
   }
   .lsk-col.right .lsk-pocket::before {
     content: "";
     position: absolute;
-    left: -7px;
+    left: -6px;
     top: 50%;
     transform: translateY(-50%);
     width: 5px;
     height: 2px;
-    background: rgba(248, 250, 252, 0.9);
+    background: rgba(248, 250, 252, 0.92);
   }
 
   .crt-housing {
     background: #14171a;
-    border-radius: 6px;
-    padding: 6px;
+    border-radius: 5px;
+    padding: 5px;
     box-shadow: inset 0 4px 12px rgba(0,0,0,0.95), 0 1px 0 rgba(255,255,255,0.18);
     border: 2px solid #252a30;
   }
 
   .crt-screen {
     background: #060809;
-    height: 248px;
-    border-radius: 4px;
-    padding: 6px 8px;
+    height: 236px;
+    border-radius: 3px;
+    padding: 5px 7px;
     font-family: "Courier New", Courier, monospace;
     display: flex;
     flex-direction: column;
@@ -247,7 +286,7 @@
     box-shadow: inset 0 0 16px rgba(0, 255, 102, 0.05);
   }
   body.hw-honeywell .crt-screen {
-    border-radius: 11px;
+    border-radius: 10px;
     box-shadow: inset 0 0 26px rgba(0, 255, 102, 0.12);
   }
   .crt-screen::after {
@@ -264,11 +303,11 @@
     align-items: baseline;
     white-space: nowrap;
   }
-  .title-row { font-size: 14px; font-weight: 700; letter-spacing: 0.5px; margin-bottom: 1px; }
-  .row-pair { display: flex; flex-direction: column; line-height: 1.08; }
-  .lbl-row { font-size: 10px; min-height: 11px; opacity: 0.9; }
-  .val-row { font-size: 14px; font-weight: 700; min-height: 16px; letter-spacing: 0.4px; }
-  .scratch-row { font-size: 14px; font-weight: 700; min-height: 17px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 2px; }
+  .title-row { font-size: 13.5px; font-weight: 700; letter-spacing: 0.4px; margin-bottom: 1px; }
+  .row-pair { display: flex; flex-direction: column; line-height: 1.06; }
+  .lbl-row { font-size: 9.5px; min-height: 10px; opacity: 0.9; }
+  .val-row { font-size: 13.5px; font-weight: 700; min-height: 15px; letter-spacing: 0.3px; }
+  .scratch-row { font-size: 13.5px; font-weight: 700; min-height: 16px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 2px; }
 
   .w { color: #f8fafc; text-shadow: 0 0 4px rgba(248,250,252,0.35); }
   .g { color: #22c55e; text-shadow: 0 0 5px rgba(34,197,94,0.45); }
@@ -276,25 +315,62 @@
   .a { color: #f59e0b; text-shadow: 0 0 5px rgba(245,158,11,0.45); }
   .m { color: #e879f9; text-shadow: 0 0 5px rgba(232,121,249,0.45); }
 
-  /* Lower Keypad Deck matching photo */
+  /* Lower Keypad Deck with Left & Right Vertical Status Bar Light Strips */
   .lower-deck {
     background: linear-gradient(180deg, #525b64 0%, #464e56 100%);
     border: 1px solid #353b42;
     border-radius: 4px;
-    padding: 10px 14px 12px;
+    padding: 9px 7px 11px;
     box-shadow: inset 0 1px 0 rgba(255,255,255,0.16);
+    display: grid;
+    grid-template-columns: 11px 1fr 11px;
+    gap: 8px;
+    align-items: stretch;
+  }
+
+  .keypad-status-strip {
+    background: #101316;
+    border: 1.5px solid #292e34;
+    border-radius: 3px;
+    box-shadow: inset 0 2px 5px rgba(0,0,0,0.95), 0 1px 0 rgba(255,255,255,0.16);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    align-items: center;
+    padding: 8px 0;
+  }
+  .kp-led-seg {
+    width: 4px;
+    height: 36px;
+    border-radius: 2px;
+    background: #1c2228;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.9);
+    transition: background 0.2s, box-shadow 0.2s;
+  }
+  body.night-integ .kp-led-seg {
+    background: #332718;
+    box-shadow: 0 0 4px rgba(255, 178, 70, 0.35);
+  }
+  .kp-led-seg.lit-g {
+    background: #22c55e;
+    box-shadow: 0 0 6px rgba(34, 197, 94, 0.85);
+  }
+
+  .keypad-core {
+    display: flex;
+    flex-direction: column;
   }
 
   .keypad-top-wrap {
     display: grid;
-    grid-template-columns: 6fr 0.72fr;
-    gap: 8px;
-    margin-bottom: 8px;
+    grid-template-columns: 6fr 0.68fr;
+    gap: 6px;
+    margin-bottom: 6px;
   }
   .keypad-top {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
-    gap: 6px;
+    gap: 5px;
   }
   .brt-rocker {
     display: flex;
@@ -304,37 +380,37 @@
   }
   .brt-rocker button {
     flex: 1;
-    font-size: 9px;
+    font-size: 8.5px;
     padding: 0;
   }
 
   .keypad-mid {
     display: grid;
     grid-template-columns: 1.15fr 2.45fr;
-    gap: 10px;
+    gap: 8px;
   }
   .left-block {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 5px;
   }
   .slew-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 6px;
-    margin-bottom: 4px;
+    gap: 5px;
+    margin-bottom: 3px;
   }
   .num-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
+    gap: 5px;
     justify-items: center;
   }
   .alpha-grid {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    gap: 6px;
-    padding-top: 24px;
+    gap: 5px;
+    padding-top: 20px;
   }
 
   .key {
@@ -345,7 +421,7 @@
     color: #f3efe6;
     font-weight: 700;
     cursor: pointer;
-    box-shadow: 0 3px 4px rgba(0,0,0,0.8);
+    box-shadow: 0 2.5px 3.5px rgba(0,0,0,0.85);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -361,28 +437,29 @@
     text-shadow: 0 0 6px rgba(255, 178, 70, 0.75);
   }
 
-  .fn-key { height: 32px; font-size: 9.5px; line-height: 1.05; padding: 2px; }
-  .alpha-key { height: 34px; font-size: 13px; }
+  /* Compact authentic key sizes matching image_r2Rwt3.png */
+  .fn-key { height: 26px; font-size: 8.8px; line-height: 1.02; padding: 1px; }
+  .alpha-key { height: 27px; font-size: 11.5px; }
 
   .tactile {
     border: 1.5px solid rgba(248, 250, 252, 0.85);
-    box-shadow: inset 0 0 0 1px #111316, 0 3px 4px rgba(0,0,0,0.8);
+    box-shadow: inset 0 0 0 1px #111316, 0 2.5px 3.5px rgba(0,0,0,0.85);
   }
   body.hw-honeywell .tactile {
     border: 1px solid #090b0d;
     border-top: 1px solid rgba(255,255,255,0.2);
-    box-shadow: 0 3px 4px rgba(0,0,0,0.8);
+    box-shadow: 0 2.5px 3.5px rgba(0,0,0,0.85);
   }
 
   .num-key {
-    width: 33px;
-    height: 33px;
+    width: 27px;
+    height: 27px;
     border-radius: 50%;
-    font-size: 13px;
+    font-size: 11.5px;
   }
   body.hw-honeywell .num-key {
     width: 100%;
-    height: 32px;
+    height: 26px;
     border-radius: 4px;
   }
 </style>
@@ -408,7 +485,6 @@
   <div class="dzus br"></div>
 
   <div class="upper-deck">
-    <!-- 5 Rounded Annunciator Windows across top (matching reference photo) -->
     <div class="pill-annun-row">
       <div class="pill-win">FAIL</div>
       <div class="pill-win">FMGC</div>
@@ -417,7 +493,6 @@
       <div class="pill-win lit-g">RDY</div>
     </div>
 
-    <!-- Optional Honeywell CRT 7-slot horizontal bar -->
     <div class="hw-annun-bar">
       <span class="hw-annun-lbl">FAIL</span>
       <span class="hw-annun-lbl">FMGC</span>
@@ -429,6 +504,15 @@
     </div>
 
     <div class="screen-section">
+      <div class="outer-status-strip">
+        <div class="strip-hole"></div>
+        <div class="strip-bar">
+          <span class="annun-text">FAIL</span>
+          <span class="annun-text">FMGC</span>
+          <span class="annun-text">MCDU</span>
+        </div>
+      </div>
+
       <div class="lsk-col left">
         <div class="lsk-pocket"><button class="lsk-btn" onclick="pressLSK('1L')">&ndash;</button></div>
         <div class="lsk-pocket"><button class="lsk-btn" onclick="pressLSK('2L')">&ndash;</button></div>
@@ -450,96 +534,121 @@
         <div class="lsk-pocket"><button class="lsk-btn" onclick="pressLSK('5R')">&ndash;</button></div>
         <div class="lsk-pocket"><button class="lsk-btn" onclick="pressLSK('6R')">&ndash;</button></div>
       </div>
+
+      <div class="outer-status-strip">
+        <div class="strip-hole"></div>
+        <div class="strip-bar">
+          <span class="annun-text lit-g">FM1</span>
+          <span class="annun-text">IND</span>
+          <span class="annun-text lit-g">RDY</span>
+        </div>
+      </div>
     </div>
   </div>
 
   <div class="lower-deck">
-    <div class="keypad-top-wrap">
-      <div class="keypad-top">
-        <button class="key fn-key" onclick="setPage('DIR')">DIR</button>
-        <button class="key fn-key" onclick="setPage('PROG')">PROG</button>
-        <button class="key fn-key" onclick="setPage('PERF')">PERF</button>
-        <button class="key fn-key" onclick="setPage('INIT')">INIT</button>
-        <button class="key fn-key" onclick="setPage('DATA')">DATA</button>
-        <button class="key fn-key"></button>
+    <!-- Left Vertical Status Bar Light Strip next to Keys -->
+    <div class="keypad-status-strip">
+      <div class="kp-led-seg"></div>
+      <div class="kp-led-seg"></div>
+      <div class="kp-led-seg"></div>
+    </div>
 
-        <button class="key fn-key" onclick="setPage('FPLN')">F-PLN</button>
-        <button class="key fn-key" onclick="setPage('RADNAV')">RAD<br>NAV</button>
-        <button class="key fn-key" onclick="setPage('FUEL')">FUEL<br>PRED</button>
-        <button class="key fn-key" onclick="setPage('SECFPLN')">SEC<br>F-PLN</button>
-        <button class="key fn-key" onclick="setPage('ATCCOMM')">ATC<br>COMM</button>
-        <button class="key fn-key" onclick="setPage('MENU')">MCDU<br>MENU</button>
+    <div class="keypad-core">
+      <div class="keypad-top-wrap">
+        <div class="keypad-top">
+          <button class="key fn-key" onclick="setPage('DIR')">DIR</button>
+          <button class="key fn-key" onclick="setPage('PROG')">PROG</button>
+          <button class="key fn-key" onclick="setPage('PERF')">PERF</button>
+          <button class="key fn-key" onclick="setPage('INIT')">INIT</button>
+          <button class="key fn-key" onclick="setPage('DATA')">DATA</button>
+          <button class="key fn-key"></button>
+
+          <button class="key fn-key" onclick="setPage('FPLN')">F-PLN</button>
+          <button class="key fn-key" onclick="setPage('RADNAV')">RAD<br>NAV</button>
+          <button class="key fn-key" onclick="setPage('FUEL')">FUEL<br>PRED</button>
+          <button class="key fn-key" onclick="setPage('SECFPLN')">SEC<br>F-PLN</button>
+          <button class="key fn-key" onclick="setPage('ATCCOMM')">ATC<br>COMM</button>
+          <button class="key fn-key" onclick="setPage('MENU')">MCDU<br>MENU</button>
+        </div>
+        <div class="brt-rocker">
+          <button class="key" onclick="adjustBrt(0.15)">BRT</button>
+          <button class="key" onclick="adjustBrt(-0.15)">DIM</button>
+        </div>
       </div>
-      <div class="brt-rocker">
-        <button class="key" onclick="adjustBrt(0.15)">BRT</button>
-        <button class="key" onclick="adjustBrt(-0.15)">DIM</button>
+
+      <div class="keypad-mid">
+        <div class="left-block">
+          <button class="key fn-key" onclick="jumpAirport()">AIR<br>PORT</button>
+
+          <div class="slew-grid">
+            <button class="key fn-key" data-k="ArrowLeft" onclick="slew('LEFT')">&larr;</button>
+            <button class="key fn-key" data-k="ArrowUp" onclick="slew('UP')">&uarr;</button>
+            <button class="key fn-key" data-k="ArrowRight" onclick="slew('RIGHT')">&rarr;</button>
+            <button class="key fn-key" data-k="ArrowDown" onclick="slew('DOWN')">&darr;</button>
+          </div>
+
+          <div class="num-grid">
+            <button class="key num-key" data-k="1" onclick="typeChar('1')">1</button>
+            <button class="key num-key" data-k="2" onclick="typeChar('2')">2</button>
+            <button class="key num-key" data-k="3" onclick="typeChar('3')">3</button>
+            <button class="key num-key" data-k="4" onclick="typeChar('4')">4</button>
+            <button class="key num-key" data-k="5" onclick="typeChar('5')">5</button>
+            <button class="key num-key" data-k="6" onclick="typeChar('6')">6</button>
+            <button class="key num-key" data-k="7" onclick="typeChar('7')">7</button>
+            <button class="key num-key" data-k="8" onclick="typeChar('8')">8</button>
+            <button class="key num-key" data-k="9" onclick="typeChar('9')">9</button>
+            <button class="key num-key" data-k="." onclick="typeChar('.')">.</button>
+            <button class="key num-key" data-k="0" onclick="typeChar('0')">0</button>
+            <button class="key num-key" data-k="-" onclick="toggleSign()">+/-</button>
+          </div>
+        </div>
+
+        <div class="alpha-grid">
+          <button class="key alpha-key" data-k="A" onclick="typeChar('A')">A</button>
+          <button class="key alpha-key" data-k="B" onclick="typeChar('B')">B</button>
+          <button class="key alpha-key" data-k="C" onclick="typeChar('C')">C</button>
+          <button class="key alpha-key" data-k="D" onclick="typeChar('D')">D</button>
+          <button class="key alpha-key tactile" data-k="E" onclick="typeChar('E')">E</button>
+
+          <button class="key alpha-key" data-k="F" onclick="typeChar('F')">F</button>
+          <button class="key alpha-key" data-k="G" onclick="typeChar('G')">G</button>
+          <button class="key alpha-key" data-k="H" onclick="typeChar('H')">H</button>
+          <button class="key alpha-key" data-k="I" onclick="typeChar('I')">I</button>
+          <button class="key alpha-key" data-k="J" onclick="typeChar('J')">J</button>
+
+          <button class="key alpha-key" data-k="K" onclick="typeChar('K')">K</button>
+          <button class="key alpha-key" data-k="L" onclick="typeChar('L')">L</button>
+          <button class="key alpha-key" data-k="M" onclick="typeChar('M')">M</button>
+          <button class="key alpha-key tactile" data-k="N" onclick="typeChar('N')">N</button>
+          <button class="key alpha-key" data-k="O" onclick="typeChar('O')">O</button>
+
+          <button class="key alpha-key" data-k="P" onclick="typeChar('P')">P</button>
+          <button class="key alpha-key" data-k="Q" onclick="typeChar('Q')">Q</button>
+          <button class="key alpha-key" data-k="R" onclick="typeChar('R')">R</button>
+          <button class="key alpha-key tactile" data-k="S" onclick="typeChar('S')">S</button>
+          <button class="key alpha-key" data-k="T" onclick="typeChar('T')">T</button>
+
+          <button class="key alpha-key" data-k="U" onclick="typeChar('U')">U</button>
+          <button class="key alpha-key" data-k="V" onclick="typeChar('V')">V</button>
+          <button class="key alpha-key tactile" data-k="W" onclick="typeChar('W')">W</button>
+          <button class="key alpha-key" data-k="X" onclick="typeChar('X')">X</button>
+          <button class="key alpha-key" data-k="Y" onclick="typeChar('Y')">Y</button>
+
+          <button class="key alpha-key" data-k="Z" onclick="typeChar('Z')">Z</button>
+          <button class="key alpha-key" data-k="/" onclick="typeChar('/')">/</button>
+          <button class="key alpha-key" data-k=" " onclick="typeChar(' ')">SP</button>
+          <button class="key alpha-key" style="font-size:10px;" onclick="typeChar('Δ')">OVFY<br>&Delta;</button>
+          <button class="key alpha-key" data-k="Backspace" style="font-size:10.5px;" onclick="pressCLR()">CLR</button>
+        </div>
       </div>
     </div>
 
-    <div class="keypad-mid">
-      <div class="left-block">
-        <button class="key fn-key" onclick="jumpAirport()">AIR<br>PORT</button>
-
-        <div class="slew-grid">
-          <button class="key fn-key" data-k="ArrowLeft" onclick="slew('LEFT')">&larr;</button>
-          <button class="key fn-key" data-k="ArrowUp" onclick="slew('UP')">&uarr;</button>
-          <button class="key fn-key" data-k="ArrowRight" onclick="slew('RIGHT')">&rarr;</button>
-          <button class="key fn-key" data-k="ArrowDown" onclick="slew('DOWN')">&darr;</button>
-        </div>
-
-        <div class="num-grid">
-          <button class="key num-key" data-k="1" onclick="typeChar('1')">1</button>
-          <button class="key num-key" data-k="2" onclick="typeChar('2')">2</button>
-          <button class="key num-key" data-k="3" onclick="typeChar('3')">3</button>
-          <button class="key num-key" data-k="4" onclick="typeChar('4')">4</button>
-          <button class="key num-key" data-k="5" onclick="typeChar('5')">5</button>
-          <button class="key num-key" data-k="6" onclick="typeChar('6')">6</button>
-          <button class="key num-key" data-k="7" onclick="typeChar('7')">7</button>
-          <button class="key num-key" data-k="8" onclick="typeChar('8')">8</button>
-          <button class="key num-key" data-k="9" onclick="typeChar('9')">9</button>
-          <button class="key num-key" data-k="." onclick="typeChar('.')">.</button>
-          <button class="key num-key" data-k="0" onclick="typeChar('0')">0</button>
-          <button class="key num-key" data-k="-" onclick="toggleSign()">+/-</button>
-        </div>
-      </div>
-
-      <div class="alpha-grid">
-        <button class="key alpha-key" data-k="A" onclick="typeChar('A')">A</button>
-        <button class="key alpha-key" data-k="B" onclick="typeChar('B')">B</button>
-        <button class="key alpha-key" data-k="C" onclick="typeChar('C')">C</button>
-        <button class="key alpha-key" data-k="D" onclick="typeChar('D')">D</button>
-        <button class="key alpha-key tactile" data-k="E" onclick="typeChar('E')">E</button>
-
-        <button class="key alpha-key" data-k="F" onclick="typeChar('F')">F</button>
-        <button class="key alpha-key" data-k="G" onclick="typeChar('G')">G</button>
-        <button class="key alpha-key" data-k="H" onclick="typeChar('H')">H</button>
-        <button class="key alpha-key" data-k="I" onclick="typeChar('I')">I</button>
-        <button class="key alpha-key" data-k="J" onclick="typeChar('J')">J</button>
-
-        <button class="key alpha-key" data-k="K" onclick="typeChar('K')">K</button>
-        <button class="key alpha-key" data-k="L" onclick="typeChar('L')">L</button>
-        <button class="key alpha-key" data-k="M" onclick="typeChar('M')">M</button>
-        <button class="key alpha-key tactile" data-k="N" onclick="typeChar('N')">N</button>
-        <button class="key alpha-key" data-k="O" onclick="typeChar('O')">O</button>
-
-        <button class="key alpha-key" data-k="P" onclick="typeChar('P')">P</button>
-        <button class="key alpha-key" data-k="Q" onclick="typeChar('Q')">Q</button>
-        <button class="key alpha-key" data-k="R" onclick="typeChar('R')">R</button>
-        <button class="key alpha-key tactile" data-k="S" onclick="typeChar('S')">S</button>
-        <button class="key alpha-key" data-k="T" onclick="typeChar('T')">T</button>
-
-        <button class="key alpha-key" data-k="U" onclick="typeChar('U')">U</button>
-        <button class="key alpha-key" data-k="V" onclick="typeChar('V')">V</button>
-        <button class="key alpha-key tactile" data-k="W" onclick="typeChar('W')">W</button>
-        <button class="key alpha-key" data-k="X" onclick="typeChar('X')">X</button>
-        <button class="key alpha-key" data-k="Y" onclick="typeChar('Y')">Y</button>
-
-        <button class="key alpha-key" data-k="Z" onclick="typeChar('Z')">Z</button>
-        <button class="key alpha-key" data-k="/" onclick="typeChar('/')">/</button>
-        <button class="key alpha-key" data-k=" " onclick="typeChar(' ')">SP</button>
-        <button class="key alpha-key" style="font-size:11px;" onclick="typeChar('Δ')">OVFY<br>&Delta;</button>
-        <button class="key alpha-key" data-k="Backspace" style="font-size:11px;" onclick="pressCLR()">CLR</button>
-      </div>
+    <!-- Right Vertical Status Bar Light Strip next to Keys -->
+    <div class="keypad-status-strip">
+      <div class="kp-led-seg lit-g"></div>
+      <div class="kp-led-seg"></div>
+      <div class="kp-led-seg lit-g"></div>
     </div>
   </div>
 </div>
