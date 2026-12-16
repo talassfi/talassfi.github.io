@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<title>A320 MCDU Trainer</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
+  body {
+    background: #0d1014;
+    color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px;
+    min-height: 100vh;
+  }
+  .top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+    margin-bottom: 10px;
+    max-width: 520px;
+    width: 100%;
+  }
+  .top-bar button {
+    background: #1e293b;
+    color: #cbd5e1;
+    border: 1px solid #334155;
+    padding: 6px 10px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.4px;
+    touch-action: manipulation;
+  }
+  .top-bar button:active { background: #334155; color: #fff; }
+  .top-bar button.view-active {
+    background: #0f766e;
+    border-color: #14b8a6;
+    color: #fff;
+  }
+
+  /* SHARED EXACT-PROPORTION CHASSIS (632 x 980) */
+  .mcdu-chassis {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    aspect-ratio: 632 / 980;
+    border-radius: 7px;
+    box-shadow: 0 24px 48px rgba(0,0,0,0.92);
+    overflow: hidden;
+    container-type: inline-size;
+  }
+
+  /* VIEW 1: Photo Faceplate */
+  .mcdu-photo {
+    background-image: url("thalesMCDUface.jpg");
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+  }
+  body.mode-3d .mcdu-photo { display: none; }
+
+  /* VIEW 2: Traced Vector SVG + 3D Molded Keycaps */
+  .mcdu-3d {
+    display: none;
+    background: #0d1014;
+  }
+  body.mode-3d .mcdu-3d { display: block; }
+
+  .lsk-tick {
+    position: absolute;
+    width: 1.7%;
+    height: 0.34%;
+    background: #f8fafc;
+    box-shadow: 0 0 2px rgba(255,255,255,0.5);
+    pointer-events: none;
+  }
+
+  .night-tint {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 68%, rgba(255, 175, 65, 0.15), transparent 65%);
+    mix-blend-mode: screen;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  body.night-integ .night-tint { opacity: 1; }
+
+  /* LIVE MCDU DISPLAY */
+  .crt-screen {
+    position: absolute;
+    left: 15.51%;
+    top: 7.96%;
+    width: 69.30%;
+    height: 33.27%;
+    background: #060809;
+    border-radius: 3px;
+    padding: 2.2% 2.6%;
+    font-family: "Courier New", Courier, monospace;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    box-shadow: inset 0 0 14px rgba(0, 255, 102, 0.06);
+  }
+  .crt-screen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.045) 0%, rgba(255,255,255,0) 48%);
+    pointer-events: none;
+  }
+
+  .title-row, .lbl-row, .val-row, .scratch-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    white-space: nowrap;
+  }
+  .title-row { font-size: 2.9cqw; font-weight: 700; letter-spacing: 0.4px; }
+  .row-pair { display: flex; flex-direction: column; line-height: 1.06; }
+  .lbl-row { font-size: 2.05cqw; min-height: 2.1cqw; opacity: 0.92; }
+  .val-row { font-size: 2.9cqw; font-weight: 700; min-height: 3.0cqw; letter-spacing: 0.3px; }
+  .scratch-row { font-size: 2.9cqw; font-weight: 700; min-height: 3.2cqw; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 0.4cqw; }
+
+  .w { color: #f8fafc; text-shadow: 0 0 4px rgba(248,250,252,0.35); }
+  .g { color: #22c55e; text-shadow: 0 0 5px rgba(34,197,94,0.45); }
+  .c { color: #38bdf8; text-shadow: 0 0 5px rgba(56,189,248,0.45); }
+  .a { color: #f59e0b; text-shadow: 0 0 5px rgba(245,158,11,0.45); }
+  .m { color: #e879f9; text-shadow: 0 0 5px rgba(232,121,249,0.45); }
+
+  /* TRANSPARENT PHOTO HITSPOTS (VIEW 1) */
+  .hotspot {
+    position: absolute;
+    background: transparent;
+    border: none;
+    border-radius: 1.1cqw;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 0.06s, box-shadow 0.06s;
+  }
+  .hotspot:active, .hotspot.pressed {
+    background: rgba(255, 255, 255, 0.16);
+    box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.85);
+  }
+  .hotspot.round { border-radius: 50%; }
+  body.show-guides .hotspot {
+    border: 1px dashed rgba(56, 189, 248, 0.85);
+    background: rgba(56, 189, 248, 0.16);
+  }
+
+  /* 3D MOLDED KEYCAPS ON TRACED SVG CHASSIS (VIEW 2) */
+  .k3d {
+    position: absolute;
+    background: linear-gradient(180deg, #323942 0%, #1e2329 78%, #13161a 100%);
+    color: #f8fafc;
+    border: 0.25cqw solid #0c0e11;
+    border-top: 0.25cqw solid rgba(255,255,255,0.24);
+    border-radius: 1.1cqw;
+    font-family: Arial, Helvetica, sans-serif;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow:
+      0 0.5cqw 0 #090b0e,
+      0 0.8cqw 1.0cqw rgba(0,0,0,0.75),
+      inset 0 0 0.4cqw rgba(0,0,0,0.45);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.04;
+    text-align: center;
+    touch-action: manipulation;
+    transition: transform 0.05s, box-shadow 0.05s, color 0.2s;
+  }
+  body.night-integ .k3d {
+    color: #ffcf87;
+    text-shadow: 0 0 5px rgba(255, 190, 95, 0.55);
+  }
+  .k3d:active, .k3d.pressed {
+    transform: translateY(0.35cqw);
+    box-shadow: 0 0.2cqw 0 #090b0e, 0 0.35cqw 0.5cqw rgba(0,0,0,0.8);
+  }
+  .k3d.round { border-radius: 50%; }
+  .k3d.tactile {
+    box-shadow:
+      inset 0 0 0 0.32cqw rgba(255,255,255,0.82),
+      0 0.5cqw 0 #090b0e,
+      0 0.8cqw 1.0cqw rgba(0,0,0,0.75);
+  }
+  body.night-integ .k3d.tactile {
+    box-shadow:
+      inset 0 0 0 0.32cqw rgba(255,207,135,0.85),
+      0 0.5cqw 0 #090b0e,
+      0 0.8cqw 1.0cqw rgba(0,0,0,0.75);
+  }
+  .k3d.sz-lsk { font-size: 2.3cqw; }
+  .k3d.sz-fn { font-size: 1.85cqw; letter-spacing: 0.02cqw; }
+  .k3d.sz-slew { font-size: 2.5cqw; }
+  .k3d.sz-num { font-size: 2.6cqw; }
+  .k3d.sz-alpha { font-size: 2.6cqw; }
+  .k3d.sz-sm { font-size: 1.85cqw; }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <button id="viewBtn" class="view-active" onclick="toggleViewMode()">VIEW: PHOTO FACEPLATE</button>
+  <button onclick="loadDemoRoute()">DEMO ROUTE (TAL888)</button>
+  <button onclick="showDbInfo()">DB STATUS</button>
+  <button onclick="document.getElementById('navFile').click()">LOAD NAVDATA</button>
+  <button id="integBtn" onclick="toggleInteg()">NIGHT INTEG: OFF</button>
+  <button id="soundBtn" onclick="toggleSound()">CLICK SOUND: ON</button>
+  <button id="guideBtn" onclick="toggleGuides()">KEY ZONES: OFF</button>
+  <input type="file" id="navFile" accept=".js,.json" style="display:none" onchange="handleFileUpload(event)">
+</div>
+
+<!-- VIEW 1: EXACT PHOTO FACEPLATE OVERLAY (thalesMCDUface.jpg) -->
+<div id="photoChassis" class="mcdu-chassis mcdu-photo">
+  <div id="crtScreen" class="crt-screen"></div>
+  <div class="night-tint"></div>
+</div>
+
+<!-- VIEW 2: TRACED VECTOR SVG + 3D MOLDED KEYCAPS -->
+<div id="bezel3d" class="mcdu-chassis mcdu-3d">
+  <svg viewBox="0 0 632 980" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;">
+  <defs>
+    <linearGradient id="bezelGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#687888"/>
+      <stop offset="50%" stop-color="#586878"/>
+      <stop offset="100%" stop-color="#485665"/>
+    </linearGradient>
+    <linearGradient id="deckLip" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#222a32"/>
+      <stop offset="100%" stop-color="#7c8d9e"/>
+    </linearGradient>
+    <radialGradient id="dzusGrad" cx="35%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#f1f5f9"/>
+      <stop offset="65%" stop-color="#64748b"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Main Chassis Body -->
+  <rect x="0" y="0" width="632" height="980" rx="8" fill="url(#bezelGrad)" stroke="#262f38" stroke-width="3"/>
+
+  <!-- Stepped Corner Cutouts traced from photo -->
+  <path d="M 0,0 L 58,0 L 58,48 Q 58,56 50,56 L 0,56 Z" fill="#2b3540" stroke="#1d242c" stroke-width="1.5"/>
+  <path d="M 632,0 L 574,0 L 574,48 Q 574,56 582,56 L 632,56 Z" fill="#2b3540" stroke="#1d242c" stroke-width="1.5"/>
+  <path d="M 0,832 L 52,832 Q 60,832 60,840 L 60,928 Q 60,936 52,936 L 0,936 Z" fill="#2b3540" stroke="#1d242c" stroke-width="1.5"/>
+  <path d="M 632,832 L 580,832 Q 572,832 572,840 L 572,928 Q 572,936 580,936 L 632,936 Z" fill="#2b3540" stroke="#1d242c" stroke-width="1.5"/>
+
+  <!-- Upper / Lower Deck Seam & Lower Keypad Sub-Panel -->
+  <rect x="0" y="429" width="632" height="5" fill="url(#deckLip)"/>
+  <rect x="64" y="446" width="522" height="516" rx="10" fill="rgba(22,28,34,0.22)" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/>
+
+  <!-- Traced Dark Recesses (Pills, Side Light Strips, Key Wells) -->
+  <rect x="71.0" y="961.0" width="490.0" height="4.0" rx="0.9" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="201.0" y="904.0" width="44.0" height="44.0" rx="9.7" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="140.0" y="904.0" width="43.0" height="45.0" rx="9.5" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="78.0" y="904.0" width="44.0" height="44.0" rx="9.7" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="506.0" y="902.0" width="47.0" height="47.0" rx="10.3" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="446.0" y="902.0" width="46.0" height="48.0" rx="10.1" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="385.0" y="902.0" width="46.0" height="47.0" rx="10.1" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="324.0" y="902.0" width="47.0" height="47.0" rx="10.3" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="263.0" y="902.0" width="47.0" height="47.0" rx="10.3" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="583.0" y="894.0" width="33.0" height="7.0" rx="1.5" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="12.0" y="894.0" width="40.0" height="10.0" rx="2.2" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="570.0" y="881.0" width="39.0" height="75.0" rx="8.6" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="27.0" y="880.0" width="37.0" height="64.0" rx="8.1" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="202.0" y="849.0" width="43.0" height="44.0" rx="9.5" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="140.0" y="849.0" width="43.0" height="44.0" rx="9.5" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="78.0" y="849.0" width="44.0" height="44.0" rx="9.7" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="581.0" y="848.0" width="25.0" height="21.0" rx="4.6" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="27.0" y="848.0" width="26.0" height="24.0" rx="5.3" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="507.0" y="840.0" width="46.0" height="47.0" rx="10.1" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="446.0" y="840.0" width="46.0" height="47.0" rx="10.1" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="385.0" y="840.0" width="47.0" height="47.0" rx="10.3" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="324.0" y="840.0" width="47.0" height="47.0" rx="10.3" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="263.0" y="840.0" width="47.0" height="47.0" rx="10.3" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="202.0" y="793.0" width="43.0" height="44.0" rx="9.5" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="140.0" y="793.0" width="43.0" height="44.0" rx="9.5" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="78.0" y="793.0" width="44.0" height="44.0" rx="9.7" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="507.0" y="778.0" width="46.0" height="47.0" rx="10.1" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="446.0" y="778.0" width="46.0" height="47.0" rx="10.1" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="385.0" y="778.0" width="46.0" height="47.0" rx="10.1" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="324.0" y="778.0" width="47.0" height="47.0" rx="10.3" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="263.0" y="778.0" width="47.0" height="47.0" rx="10.3" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="202.0" y="738.0" width="44.0" height="44.0" rx="9.7" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="140.0" y="738.0" width="44.0" height="44.0" rx="9.7" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="78.0" y="737.0" width="44.0" height="45.0" rx="9.7" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="79.0" y="732.0" width="137.0" height="3.0" rx="0.7" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="506.0" y="716.0" width="47.0" height="48.0" rx="10.3" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="446.0" y="716.0" width="46.0" height="47.0" rx="10.1" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="385.0" y="716.0" width="46.0" height="47.0" rx="10.1" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="324.0" y="716.0" width="47.0" height="48.0" rx="10.3" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="264.0" y="716.0" width="46.0" height="47.0" rx="10.1" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="155.0" y="682.0" width="63.0" height="42.0" rx="9.2" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="79.0" y="682.0" width="62.0" height="42.0" rx="9.2" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="580.0" y="662.0" width="27.0" height="181.0" rx="5.9" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="26.0" y="662.0" width="27.0" height="180.0" rx="5.9" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="506.0" y="655.0" width="47.0" height="47.0" rx="10.3" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="385.0" y="655.0" width="46.0" height="46.0" rx="10.1" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="264.0" y="655.0" width="46.0" height="47.0" rx="10.1" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="446.0" y="654.0" width="46.0" height="47.0" rx="10.1" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="325.0" y="654.0" width="46.0" height="48.0" rx="10.1" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="155.0" y="627.0" width="63.0" height="42.0" rx="9.2" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="79.0" y="627.0" width="62.0" height="42.0" rx="9.2" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="506.0" y="593.0" width="47.0" height="46.0" rx="10.1" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="446.0" y="593.0" width="46.0" height="47.0" rx="10.1" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="385.0" y="593.0" width="46.0" height="47.0" rx="10.1" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="324.0" y="593.0" width="47.0" height="46.0" rx="10.1" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="264.0" y="593.0" width="46.0" height="46.0" rx="10.1" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="154.0" y="571.0" width="63.0" height="42.0" rx="9.2" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="79.0" y="571.0" width="62.0" height="42.0" rx="9.2" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="463.0" y="516.0" width="62.0" height="42.0" rx="9.2" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="386.0" y="516.0" width="62.0" height="42.0" rx="9.2" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="309.0" y="516.0" width="62.0" height="42.0" rx="9.2" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="232.0" y="516.0" width="62.0" height="42.0" rx="9.2" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="155.0" y="516.0" width="62.0" height="42.0" rx="9.2" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="78.0" y="516.0" width="63.0" height="42.0" rx="9.2" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="534.0" y="515.0" width="37.0" height="44.0" rx="8.1" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="586.0" y="484.0" width="36.0" height="13.0" rx="2.9" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="11.0" y="484.0" width="37.0" height="14.0" rx="3.1" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="534.0" y="461.0" width="37.0" height="42.0" rx="8.1" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="463.0" y="461.0" width="62.0" height="41.0" rx="9.0" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="386.0" y="461.0" width="62.0" height="41.0" rx="9.0" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="309.0" y="461.0" width="62.0" height="41.0" rx="9.0" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="232.0" y="461.0" width="62.0" height="41.0" rx="9.0" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="155.0" y="461.0" width="62.0" height="41.0" rx="9.0" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="79.0" y="460.0" width="62.0" height="42.0" rx="9.2" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="15.0" y="439.0" width="25.0" height="25.0" rx="5.5" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="571.0" y="344.0" width="48.0" height="31.0" rx="6.8" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="11.0" y="344.0" width="51.0" height="31.0" rx="6.8" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="571.0" y="298.0" width="51.0" height="31.0" rx="6.8" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="10.0" y="298.0" width="57.0" height="31.0" rx="6.8" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="569.0" y="252.0" width="54.0" height="31.0" rx="6.8" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="10.0" y="252.0" width="55.0" height="31.0" rx="6.8" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="567.0" y="206.0" width="57.0" height="32.0" rx="7.0" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="10.0" y="206.0" width="57.0" height="31.0" rx="6.8" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="568.0" y="160.0" width="56.0" height="32.0" rx="7.0" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="11.0" y="160.0" width="55.0" height="32.0" rx="7.0" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="572.0" y="118.0" width="42.0" height="28.0" rx="6.2" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="19.0" y="118.0" width="43.0" height="27.0" rx="5.9" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="585.0" y="48.0" width="37.0" height="33.0" rx="7.3" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="10.0" y="48.0" width="39.0" height="34.0" rx="7.5" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="445.0" y="17.0" width="66.0" height="24.0" rx="12.0" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="365.0" y="17.0" width="66.0" height="24.0" rx="12.0" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="284.0" y="17.0" width="66.0" height="23.0" rx="11.5" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="203.0" y="16.0" width="66.0" height="24.0" rx="12.0" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="123.0" y="16.0" width="66.0" height="24.0" rx="12.0" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="593.0" y="12.0" width="25.0" height="18.0" rx="4.0" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/><rect x="16.0" y="11.0" width="25.0" height="26.0" rx="5.5" fill="#12161b" stroke="#2c3540" stroke-width="1.2"/>
+
+  <!-- Recessed LCD Display Housing -->
+  <rect x="86" y="65" width="462" height="352" rx="8" fill="#12161b" stroke="#2c3540" stroke-width="2.5"/>
+
+  <!-- 6 Cross-Slotted Dzus Fasteners + 2 Top Mounting Holes -->
+  <g transform="translate(28, 25)"><circle r="11" fill="url(#dzusGrad)" stroke="#1e293b" stroke-width="1.5"/><path d="M-6,-3 L6,3 M-3,6 L3,-6" stroke="#1e293b" stroke-width="2"/></g>
+  <g transform="translate(604, 25)"><circle r="11" fill="url(#dzusGrad)" stroke="#1e293b" stroke-width="1.5"/><path d="M-6,-3 L6,3 M-3,6 L3,-6" stroke="#1e293b" stroke-width="2"/></g>
+  <circle cx="32" cy="76" r="9" fill="#0d1115" stroke="#334155" stroke-width="2"/>
+  <circle cx="600" cy="76" r="9" fill="#0d1115" stroke="#334155" stroke-width="2"/>
+  <g transform="translate(27, 454)"><circle r="11" fill="url(#dzusGrad)" stroke="#1e293b" stroke-width="1.5"/><path d="M-6,-3 L6,3 M-3,6 L3,-6" stroke="#1e293b" stroke-width="2"/></g>
+  <g transform="translate(605, 454)"><circle r="11" fill="url(#dzusGrad)" stroke="#1e293b" stroke-width="1.5"/><path d="M-6,-3 L6,3 M-3,6 L3,-6" stroke="#1e293b" stroke-width="2"/></g>
+  <g transform="translate(39, 868)"><circle r="11" fill="url(#dzusGrad)" stroke="#1e293b" stroke-width="1.5"/><path d="M-6,-3 L6,3 M-3,6 L3,-6" stroke="#1e293b" stroke-width="2"/></g>
+  <g transform="translate(593, 868)"><circle r="11" fill="url(#dzusGrad)" stroke="#1e293b" stroke-width="1.5"/><path d="M-6,-3 L6,3 M-3,6 L3,-6" stroke="#1e293b" stroke-width="2"/></g>
+</svg>
+  <div id="crtScreen3d" class="crt-screen"></div>
+  <div class="night-tint"></div>
+</div>
+
+<script>
+  let audioCtx = null;
+  let soundEnabled = true;
+  let clrHoldTimer = null;
+
+  function getUnifiedKeyMap() {
+    const keys = [];
+
+    const lskY = [11.86, 16.48, 21.13, 25.76, 30.41, 35.08];
+    lskY.forEach((y, idx) => {
+      const n = idx + 1;
+      keys.push({ x: 2.0, y, w: 8.2, h: 3.2, lbl: "—", cls: "sz-lsk", tickX: 11.4, fn: () => pressLSK(n + "L") });
+      keys.push({ x: 89.8, y, w: 8.2, h: 3.2, lbl: "—", cls: "sz-lsk", tickX: 87.0, fn: () => pressLSK(n + "R") });
+    });
+
+    const fnCols = [13.0, 24.8, 36.6, 48.4, 60.2, 72.0];
+    const row1 = [
+      { lbl: "DIR", fn: () => setPage("DIR") },
+      { lbl: "PROG", fn: () => setPage("PROG") },
+      { lbl: "PERF", fn: () => setPage("PERF") },
+      { lbl: "INIT", fn: () => setPage("INIT") },
+      { lbl: "DATA", fn: () => setPage("DATA") },
+      { lbl: "", fn: () => {} }
+    ];
+    const row2 = [
+      { lbl: "F-PLN", fn: () => setPage("FPLN") },
+      { lbl: "RAD<br>NAV", fn: () => setPage("RADNAV") },
+      { lbl: "FUEL<br>PRED", fn: () => setPage("FUEL") },
+      { lbl: "SEC<br>F-PLN", fn: () => setPage("SECFPLN") },
+      { lbl: "ATC<br>COMM", fn: () => setPage("ATCCOMM") },
+      { lbl: "MCDU<br>MENU", fn: () => setPage("MENU") }
+    ];
+    fnCols.forEach((x, i) => {
+      keys.push({ x, y: 47.0, w: 10.2, h: 4.3, lbl: row1[i].lbl, cls: "sz-fn", fn: row1[i].fn });
+      keys.push({ x, y: 52.8, w: 10.2, h: 4.3, lbl: row2[i].lbl, cls: "sz-fn", fn: row2[i].fn });
+    });
+    keys.push({ x: 84.2, y: 46.8, w: 6.2, h: 4.3, lbl: "BRT", cls: "sz-fn", fn: () => adjustBrt(0.15) });
+    keys.push({ x: 84.2, y: 52.8, w: 6.2, h: 4.3, lbl: "DIM", cls: "sz-fn", fn: () => adjustBrt(-0.15) });
+
+    keys.push({ x: 13.0, y: 58.6, w: 10.6, h: 4.4, lbl: "AIR<br>PORT", cls: "sz-fn", fn: () => jumpAirport() });
+    keys.push({ x: 13.0, y: 64.4, w: 10.6, h: 4.3, lbl: "←", cls: "sz-slew", k: "ArrowLeft", fn: () => slew("LEFT") });
+    keys.push({ x: 24.9, y: 64.4, w: 10.6, h: 4.3, lbl: "↑", cls: "sz-slew", k: "ArrowUp", fn: () => slew("UP") });
+    keys.push({ x: 13.0, y: 70.1, w: 10.6, h: 4.3, lbl: "→", cls: "sz-slew", k: "ArrowRight", fn: () => slew("RIGHT") });
+    keys.push({ x: 24.9, y: 70.1, w: 10.6, h: 4.3, lbl: "↓", cls: "sz-slew", k: "ArrowDown", fn: () => slew("DOWN") });
+
+    const numCols = [13.5, 22.4, 31.3];
+    const numRows = [75.8, 81.3, 86.8, 92.3];
+    const numKeys = [
+      ["1", "2", "3"],
+      ["4", "5", "6"],
+      ["7", "8", "9"],
+      [".", "0", "-"]
+    ];
+    numRows.forEach((y, r) => {
+      numCols.forEach((x, c) => {
+        const val = numKeys[r][c];
+        keys.push({
+          x, y, w: 6.6, h: 4.3,
+          lbl: val === "-" ? "+/-" : val,
+          cls: val === "-" ? "sz-fn" : "sz-num",
+          k: val,
+          round: true,
+          fn: () => (val === "-" ? toggleSign() : typeChar(val))
+        });
+      });
+    });
+
+    const alphaCols = [42.1, 51.6, 61.1, 70.6, 80.1];
+    const alphaRows = [60.6, 66.9, 73.2, 79.5, 85.8, 92.1];
+    const alphaKeys = [
+      ["A", "B", "C", "D", "E"],
+      ["F", "G", "H", "I", "J"],
+      ["K", "L", "M", "N", "O"],
+      ["P", "Q", "R", "S", "T"],
+      ["U", "V", "W", "X", "Y"],
+      ["Z", "/", " ", "OVFY", "CLR"]
+    ];
+    const tactiles = new Set(["E", "N", "S", "W"]);
+    alphaRows.forEach((y, r) => {
+      alphaCols.forEach((x, c) => {
+        const val = alphaKeys[r][c];
+        let lbl = val;
+        let cls = "sz-alpha";
+        if (val === " ") { lbl = "SP"; cls = "sz-sm"; }
+        else if (val === "OVFY") { lbl = "OVFY<br>Δ"; cls = "sz-sm"; }
+        else if (val === "CLR") { lbl = "CLR"; cls = "sz-sm"; }
+        if (tactiles.has(val)) cls += " tactile";
+
+        const kAttr = val === "CLR" ? "Backspace" : (val === "OVFY" ? null : val);
+        const handler = () => {
+          if (val === "CLR") pressCLR();
+          else if (val === "OVFY") typeChar("Δ");
+          else typeChar(val);
+        };
+        keys.push({ x, y, w: 7.6, h: 4.6, lbl, cls, k: kAttr, fn: handler });
+      });
+    });
+
+    return keys;
+  }
+
+  function buildBothViews() {
+    const photoChassis = document.getElementById("photoChassis");
+    const bezel3d = document.getElementById("bezel3d");
+    const keyMap = getUnifiedKeyMap();
+
+    keyMap.forEach(item => {
+      const hb = document.createElement("button");
+      hb.className = "hotspot" + (item.round ? " round" : "");
+      hb.style.left = item.x + "%";
+      hb.style.top = item.y + "%";
+      hb.style.width = item.w + "%";
+      hb.style.height = item.h + "%";
+      if (item.k) hb.setAttribute("data-k", item.k);
+      hb.onclick = item.fn;
+      photoChassis.appendChild(hb);
+
+      if (item.tickX !== undefined) {
+        const tick = document.createElement("div");
+        tick.className = "lsk-tick";
+        tick.style.left = item.tickX + "%";
+        tick.style.top = (item.y + item.h / 2 - 0.17) + "%";
+        bezel3d.appendChild(tick);
+      }
+
+      const kb = document.createElement("button");
+      kb.className = "k3d " + item.cls + (item.round ? " round" : "");
+      kb.style.left = item.x + "%";
+      kb.style.top = item.y + "%";
+      kb.style.width = item.w + "%";
+      kb.style.height = item.h + "%";
+      kb.innerHTML = item.lbl;
+      if (item.k) kb.setAttribute("data-k", item.k);
+      kb.onclick = item.fn;
+      bezel3d.appendChild(kb);
+    });
+  }
+
+  function sync3dScreen() {
+    const src = document.getElementById("crtScreen");
+    const dst = document.getElementById("crtScreen3d");
+    if (src && dst) {
+      dst.innerHTML = src.innerHTML;
+      dst.style.filter = src.style.filter;
+    }
+  }
+
+  function toggleViewMode() {
+    document.body.classList.toggle("mode-3d");
+    const is3d = document.body.classList.contains("mode-3d");
+    const btn = document.getElementById("viewBtn");
+    btn.textContent = is3d ? "VIEW: VECTOR 3D MODEL" : "VIEW: PHOTO FACEPLATE";
+    document.getElementById("guideBtn").style.display = is3d ? "none" : "inline-block";
+    sync3dScreen();
+  }
+
+  function toggleGuides() {
+    document.body.classList.toggle("show-guides");
+    const on = document.body.classList.contains("show-guides");
+    document.getElementById("guideBtn").textContent = on ? "KEY ZONES: ON" : "KEY ZONES: OFF";
+  }
+
+  window.addEventListener("load", () => {
+    buildBothViews();
+    if (typeof window.render === "function") {
+      const origRender = window.render;
+      window.render = function() {
+        origRender.apply(this, arguments);
+        sync3dScreen();
+      };
+      sync3dScreen();
+    }
+    if (typeof window.adjustBrt === "function") {
+      const origBrt = window.adjustBrt;
+      window.adjustBrt = function() {
+        origBrt.apply(this, arguments);
+        sync3dScreen();
+      };
+    }
+  });
+
+  function playSwitchSound(isPress) {
+    if (!soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      if (isPress) {
+        osc.frequency.setValueAtTime(1250, now);
+        osc.frequency.exponentialRampToValueAtTime(190, now + 0.022);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
+      } else {
+        osc.frequency.setValueAtTime(820, now);
+        osc.frequency.exponentialRampToValueAtTime(140, now + 0.016);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.016);
+      }
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.024);
+    } catch (e) {}
+  }
+
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    document.getElementById("soundBtn").textContent = soundEnabled ? "CLICK SOUND: ON" : "CLICK SOUND: OFF";
+  }
+
+  function toggleInteg() {
+    document.body.classList.toggle("night-integ");
+    const on = document.body.classList.contains("night-integ");
+    document.getElementById("integBtn").textContent = on ? "NIGHT INTEG: ON" : "NIGHT INTEG: OFF";
+  }
+
+  document.addEventListener("pointerdown", function(e) {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    playSwitchSound(true);
+    if (navigator.vibrate) navigator.vibrate(8);
+    if (btn.getAttribute("data-k") === "Backspace") {
+      clrHoldTimer = setTimeout(() => {
+        if (window.state) {
+          state.scratchpad = "";
+          if (typeof render === "function") render();
+          playSwitchSound(false);
+        }
+      }, 650);
+    }
+  });
+
+  document.addEventListener("pointerup", function(e) {
+    if (clrHoldTimer) { clearTimeout(clrHoldTimer); clrHoldTimer = null; }
+    if (e.target.closest("button")) playSwitchSound(false);
+  });
+
+  document.addEventListener("keydown", function(e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key;
+    let selector = null;
+    if (/^[a-zA-Z0-9./ -]$/.test(k)) {
+      e.preventDefault();
+      const up = k.toUpperCase();
+      selector = `[data-k="${up}"]`;
+      if (up === "-") toggleSign();
+      else typeChar(up);
+    } else if (k === "Backspace" || k === "Delete") {
+      e.preventDefault();
+      selector = `[data-k="Backspace"]`;
+      pressCLR();
+    } else if (k === "ArrowLeft" || k === "ArrowRight" || k === "ArrowUp" || k === "ArrowDown") {
+      e.preventDefault();
+      selector = `[data-k="${k}"]`;
+      slew(k.replace("Arrow", "").toUpperCase());
+    }
+    if (selector) {
+      playSwitchSound(true);
+      document.querySelectorAll(selector).forEach(el => {
+        el.classList.add("pressed");
+        setTimeout(() => el.classList.remove("pressed"), 110);
+      });
+    }
+  });
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+</script>
+
+<script src="navdata_rp.js"></script>
+<script src="navdata_in.js"></script>
+<script src="navdata_custom.js"></script>
+<script src="fmgc.js"></script>
+<script src="data_pages.js"></script>
+<script src="fpln_adv.js"></script>
+<script src="datalink.js"></script>
+<script src="sim_flight.js"></script>
+</body>
+</html>
