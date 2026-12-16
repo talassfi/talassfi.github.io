@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+<title>A320 MCDU Trainer - Exact Faceplate</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  :root {
+    --crt-green: #14ff42;
+    --crt-cyan: #14f5ff;
+    --crt-amber: #ffaa00;
+    --crt-white: #f4f7f9;
+    --crt-magenta: #ff4dff;
+    --crt-bg: #050708;
+    --crt-bright: 1;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    background: #0d1117;
+    color: #e6edf3;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 8px;
+  }
+
+  .toolbar {
+    width: 100%;
+    max-width: 720px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+    margin-bottom: 10px;
+    z-index: 20;
+  }
+
+  .toolbar button, .toolbar label.btn {
+    background: #1c2430;
+    color: #58a6ff;
+    border: 1px solid #303c4d;
+    border-radius: 5px;
+    padding: 6px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.4px;
+    transition: background 0.15s, border-color 0.15s;
+  }
+
+  .toolbar button:active, .toolbar label.btn:active {
+    background: #2b384b;
+  }
+
+  .toolbar button.active {
+    background: #173623;
+    color: #3fb950;
+    border-color: #2ea043;
+  }
+
+  #fileNavInput {
+    display: none;
+  }
+
+  /* Photo Faceplate Chassis locked to exact 632 x 980 image ratio */
+  .mcdu-chassis {
+    position: relative;
+    width: 100%;
+    max-width: 460px;
+    aspect-ratio: 632 / 980;
+    container-type: inline-size;
+    background-color: #161b22;
+    background-image: url("thalesMCDUface.jpg");
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    border-radius: 10px;
+    box-shadow: 0 22px 55px rgba(0, 0, 0, 0.85), 0 0 0 1px #2a3340;
+    overflow: hidden;
+  }
+
+  /* Warm Cockpit Integral Lighting Wash */
+  .night-wash {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 68%, rgba(255, 175, 65, 0.16) 0%, rgba(255, 140, 30, 0.06) 60%, rgba(0, 0, 0, 0.22) 100%);
+    mix-blend-mode: screen;
+    opacity: 0;
+    transition: opacity 0.25s;
+    z-index: 4;
+  }
+
+  .mcdu-chassis.night-on .night-wash {
+    opacity: 1;
+  }
+
+  /* Recessed LCD Screen positioned inside the exact photo cutout */
+  #crtScreen {
+    position: absolute;
+    left: 15.51%;
+    top: 7.96%;
+    width: 69.30%;
+    height: 33.27%;
+    background: var(--crt-bg);
+    border-radius: 4px;
+    box-shadow:
+      inset 0 0 12px rgba(0, 0, 0, 0.95),
+      inset 0 2px 4px rgba(0, 0, 0, 0.9),
+      0 0 0 1px rgba(0, 0, 0, 0.85);
+    padding: 1.4% 2.2% 1.2% 2.2%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-family: "Courier New", Courier, "Lucida Console", monospace;
+    font-weight: 700;
+    filter: brightness(var(--crt-bright));
+    overflow: hidden;
+    z-index: 3;
+  }
+
+  #crtScreen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 45%);
+    pointer-events: none;
+  }
+
+  .mcdu-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: 8.5%;
+    font-size: 3.1cqw;
+    line-height: 1;
+    color: var(--crt-white);
+    letter-spacing: 0.04em;
+    white-space: pre;
+  }
+
+  .mcdu-line {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 13.8%;
+  }
+
+  .mcdu-lbl-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    font-size: 2.15cqw;
+    line-height: 1.05;
+    min-height: 36%;
+    letter-spacing: 0.03em;
+    white-space: pre;
+  }
+
+  .mcdu-val-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 3.1cqw;
+    line-height: 1.05;
+    min-height: 64%;
+    letter-spacing: 0.04em;
+    white-space: pre;
+  }
+
+  .mcdu-scratchpad {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: 8.5%;
+    font-size: 3.1cqw;
+    line-height: 1;
+    color: var(--crt-white);
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    padding-top: 0.4%;
+    white-space: pre;
+  }
+
+  .green, .grn { color: var(--crt-green); text-shadow: 0 0 3px rgba(20, 255, 66, 0.35); }
+  .cyan, .blu { color: var(--crt-cyan); text-shadow: 0 0 3px rgba(20, 245, 255, 0.35); }
+  .amber, .amb { color: var(--crt-amber); text-shadow: 0 0 3px rgba(255, 170, 0, 0.35); }
+  .white, .wht { color: var(--crt-white); text-shadow: 0 0 2px rgba(244, 247, 249, 0.25); }
+  .magenta, .mag { color: var(--crt-magenta); text-shadow: 0 0 3px rgba(255, 77, 255, 0.35); }
+  .small { font-size: 2.2cqw; }
+
+  /* Transparent Calibrated Hotzones over thalesMCDUface.jpg */
+  #hotspotLayer {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+  }
+
+  .hotspot {
+    position: absolute;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 0;
+    margin: 0;
+    cursor: pointer;
+    outline: none;
+    transition: background 0.08s, box-shadow 0.08s;
+  }
+
+  .hotspot.round {
+    border-radius: 50%;
+  }
+
+  .hotspot:active, .hotspot.pressed {
+    background: rgba(255, 255, 255, 0.18);
+    box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.65);
+  }
+
+  .mcdu-chassis.show-zones .hotspot {
+    background: rgba(20, 245, 255, 0.14);
+    border: 1px dashed rgba(20, 245, 255, 0.85);
+  }
+
+  .mcdu-chassis.show-zones .hotspot::after {
+    content: attr(data-label);
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.7cqw;
+    font-weight: 700;
+    color: #ffffff;
+    text-shadow: 0 1px 2px #000000;
+    pointer-events: none;
+  }
+
+  /* Database Status Modal */
+  #dbModal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.78);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  #dbModal.open {
+    display: flex;
+  }
+
+  .modal-card {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    max-width: 480px;
+    width: 100%;
+    padding: 16px;
+    color: #e6edf3;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .modal-card h3 {
+    margin: 0 0 10px 0;
+    color: #58a6ff;
+    font-size: 15px;
+  }
+
+  .modal-card pre {
+    background: #0d1117;
+    border: 1px solid #21262d;
+    border-radius: 6px;
+    padding: 10px;
+    max-height: 260px;
+    overflow-y: auto;
+    font-size: 11px;
+    color: #7ee787;
+    white-space: pre-wrap;
+  }
+
+  .modal-close {
+    margin-top: 12px;
+    width: 100%;
+    background: #238636;
+    color: #fff;
+    border: none;
+    border-radius: 5px;
+    padding: 8px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <button id="btnDemo" onclick="if(typeof loadDemoRoute==='function') loadDemoRoute()">DEMO ROUTE (TAL888)</button>
+  <button id="btnDbStatus" onclick="showDbModal()">DB STATUS</button>
+  <label class="btn" for="fileNavInput">LOAD NAVDATA</label>
+  <input type="file" id="fileNavInput" accept=".js,.json" multiple onchange="handleNavFileUpload(event)">
+  <button id="btnNight" onclick="toggleNightInteg()">NIGHT INTEG: OFF</button>
+  <button id="btnSound" class="active" onclick="toggleClickSound()">CLICK SOUND: ON</button>
+  <button id="btnZones" onclick="toggleKeyZones()">KEY ZONES: OFF</button>
+</div>
+
+<div class="mcdu-chassis" id="mcduChassis">
+  <div class="night-wash"></div>
+
+  <div id="crtScreen">
+    <div class="mcdu-title-row" id="rowTitle">
+      <span id="titleLeft">A/C STATUS</span>
+      <span id="titleRight"></span>
+    </div>
+
+    <div class="mcdu-line" id="line1">
+      <div class="mcdu-lbl-row"><span id="lbl1L"></span><span id="lbl1R"></span></div>
+      <div class="mcdu-val-row"><span id="val1L"></span><span id="val1R"></span></div>
+    </div>
+    <div class="mcdu-line" id="line2">
+      <div class="mcdu-lbl-row"><span id="lbl2L"></span><span id="lbl2R"></span></div>
+      <div class="mcdu-val-row"><span id="val2L"></span><span id="val2R"></span></div>
+    </div>
+    <div class="mcdu-line" id="line3">
+      <div class="mcdu-lbl-row"><span id="lbl3L"></span><span id="lbl3R"></span></div>
+      <div class="mcdu-val-row"><span id="val3L"></span><span id="val3R"></span></div>
+    </div>
+    <div class="mcdu-line" id="line4">
+      <div class="mcdu-lbl-row"><span id="lbl4L"></span><span id="lbl4R"></span></div>
+      <div class="mcdu-val-row"><span id="val4L"></span><span id="val4R"></span></div>
+    </div>
+    <div class="mcdu-line" id="line5">
+      <div class="mcdu-lbl-row"><span id="lbl5L"></span><span id="lbl5R"></span></div>
+      <div class="mcdu-val-row"><span id="val5L"></span><span id="val5R"></span></div>
+    </div>
+    <div class="mcdu-line" id="line6">
+      <div class="mcdu-lbl-row"><span id="lbl6L"></span><span id="lbl6R"></span></div>
+      <div class="mcdu-val-row"><span id="val6L"></span><span id="val6R"></span></div>
+    </div>
+
+    <div class="mcdu-scratchpad">
+      <span id="scratchText"></span>
+      <span id="scratchMsg" class="amber"></span>
+    </div>
+  </div>
+
+  <div id="hotspotLayer"></div>
+</div>
+
+<div id="dbModal" onclick="if(event.target===this) this.classList.remove('open')">
+  <div class="modal-card">
+    <h3>LOADED NAVIGATION DATABASES</h3>
+    <pre id="dbModalText">Checking databases...</pre>
+    <button class="modal-close" onclick="document.getElementById('dbModal').classList.remove('open')">CLOSE</button>
+  </div>
+</div>
+
+<script>
+  window.NAVDATA_REGIONS = window.NAVDATA_REGIONS || {};
+  window.CUSTOM_NAVDATA = window.CUSTOM_NAVDATA || {};
+  window.DB = window.DB || { airports: {}, waypoints: {}, navaids: {}, airways: {}, routes: {} };
+
+  let soundEnabled = true;
+  let nightInteg = false;
+  let showZones = false;
+  let crtBrightness = 1.0;
+  let audioCtx = null;
+  let clrHoldTimer = null;
+
+  function playSwitchSound(isDown) {
+    if (!soundEnabled) return;
+    try {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(isDown ? 260 : 340, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(isDown ? 75 : 110, audioCtx.currentTime + 0.025);
+      gain.gain.setValueAtTime(isDown ? 0.14 : 0.08, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.028);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.03);
+    } catch (e) {}
+  }
+
+  function toggleClickSound() {
+    soundEnabled = !soundEnabled;
+    const btn = document.getElementById("btnSound");
+    btn.textContent = "CLICK SOUND: " + (soundEnabled ? "ON" : "OFF");
+    btn.classList.toggle("active", soundEnabled);
+  }
+
+  function toggleNightInteg() {
+    nightInteg = !nightInteg;
+    document.getElementById("mcduChassis").classList.toggle("night-on", nightInteg);
+    const btn = document.getElementById("btnNight");
+    btn.textContent = "NIGHT INTEG: " + (nightInteg ? "ON" : "OFF");
+    btn.classList.toggle("active", nightInteg);
+  }
+
+  function toggleKeyZones() {
+    showZones = !showZones;
+    document.getElementById("mcduChassis").classList.toggle("show-zones", showZones);
+    const btn = document.getElementById("btnZones");
+    btn.textContent = "KEY ZONES: " + (showZones ? "ON" : "OFF");
+    btn.classList.toggle("active", showZones);
+  }
+
+  function adjustBrightness(delta) {
+    crtBrightness = Math.max(0.35, Math.min(1.35, crtBrightness + delta));
+    document.documentElement.style.setProperty("--crt-bright", crtBrightness.toFixed(2));
+  }
+
+  function dispatchMcduAction(action, val) {
+    if (action === "BRT") return adjustBrightness(0.12);
+    if (action === "DIM") return adjustBrightness(-0.12);
+    if (action === "LSK" && typeof handleLSK === "function") return handleLSK(val);
+    if (action === "PAGE" && typeof setPage === "function") return setPage(val);
+    if (action === "SLEW" && typeof handleSlew === "function") return handleSlew(val);
+    if (action === "CLR" && typeof handleClear === "function") return handleClear();
+    if (action === "OVFY" && typeof appendChar === "function") return appendChar("Δ");
+    if (action === "CHAR" && typeof appendChar === "function") return appendChar(val);
+  }
+
+  function buildCalibratedHotspots() {
+    const layer = document.getElementById("hotspotLayer");
+    layer.innerHTML = "";
+
+    const keys = [];
+
+    // 1. 12 Line Select Keys (dead-center calibrated to thalesMCDUface.jpg)
+    const lskY = [11.86, 16.48, 21.13, 25.76, 30.41, 35.08];
+    lskY.forEach((y, idx) => {
+      const num = idx + 1;
+      keys.push({ label: num + "L", x: 2.3, y: y, w: 7.6, h: 3.3, action: "LSK", val: num + "L" });
+      keys.push({ label: num + "R", x: 90.1, y: y, w: 7.6, h: 3.3, action: "LSK", val: num + "R" });
+    });
+
+    // 2. Top Function Keys (2 rows x 6 cols) + BRT/DIM
+    const fnCols = [13.0, 24.8, 36.6, 48.4, 60.2, 72.0];
+    const fnRow1 = [
+      { label: "DIR", page: "DIR" },
+      { label: "PROG", page: "PROG" },
+      { label: "PERF", page: "PERF" },
+      { label: "INIT", page: "INIT" },
+      { label: "DATA", page: "DATA" },
+      { label: "", page: "" }
+    ];
+    const fnRow2 = [
+      { label: "F-PLN", page: "FPLN" },
+      { label: "RAD NAV", page: "RADNAV" },
+      { label: "FUEL PRED", page: "FUELPRED" },
+      { label: "SEC F-PLN", page: "SECFPLN" },
+      { label: "ATC COMM", page: "ATCCOMM" },
+      { label: "MCDU MENU", page: "MCDUMENU" }
+    ];
+    fnRow1.forEach((k, i) => {
+      if (k.label) keys.push({ label: k.label, x: fnCols[i], y: 46.8, w: 9.6, h: 4.1, action: "PAGE", val: k.page });
+    });
+    fnRow2.forEach((k, i) => {
+      keys.push({ label: k.label, x: fnCols[i], y: 52.8, w: 9.6, h: 4.1, action: "PAGE", val: k.page });
+    });
+    keys.push({ label: "BRT", x: 84.2, y: 46.8, w: 6.4, h: 4.1, action: "BRT", val: "" });
+    keys.push({ label: "DIM", x: 84.2, y: 52.8, w: 6.4, h: 4.1, action: "DIM", val: "" });
+
+    // 3. AIR PORT & 4 Slew Arrows
+    keys.push({ label: "AIR PORT", x: 13.0, y: 58.8, w: 9.6, h: 4.1, action: "PAGE", val: "AIRPORT" });
+    keys.push({ label: "←", x: 13.0, y: 64.5, w: 9.6, h: 4.1, action: "SLEW", val: "LEFT" });
+    keys.push({ label: "↑", x: 24.8, y: 64.5, w: 9.6, h: 4.1, action: "SLEW", val: "UP" });
+    keys.push({ label: "→", x: 13.0, y: 70.1, w: 9.6, h: 4.1, action: "SLEW", val: "RIGHT" });
+    keys.push({ label: "↓", x: 24.8, y: 70.1, w: 9.6, h: 4.1, action: "SLEW", val: "DOWN" });
+
+    // 4. Round Numeric Keypad (3 cols x 4 rows, calibrated 3/6/9/+/- column at 31.3%)
+    const numCols = [13.5, 22.4, 31.3];
+    const numRows = [75.8, 81.3, 86.8, 92.3];
+    const numGrid = [
+      ["1", "2", "3"],
+      ["4", "5", "6"],
+      ["7", "8", "9"],
+      [".", "0", "+/-"]
+    ];
+    numGrid.forEach((row, rIdx) => {
+      row.forEach((ch, cIdx) => {
+        keys.push({
+          label: ch,
+          x: numCols[cIdx],
+          y: numRows[rIdx],
+          w: 6.9,
+          h: 4.4,
+          round: true,
+          action: "CHAR",
+          val: ch === "+/-" ? "-" : ch
+        });
+      });
+    });
+
+    // 5. Alphanumeric Keypad (5 cols x 6 rows)
+    const alphaCols = [42.1, 51.6, 61.1, 70.6, 80.1];
+    const alphaRows = [60.6, 66.9, 73.2, 79.5, 85.8, 92.1];
+    const alphaGrid = [
+      ["A", "B", "C", "D", "E"],
+      ["F", "G", "H", "I", "J"],
+      ["K", "L", "M", "N", "O"],
+      ["P", "Q", "R", "S", "T"],
+      ["U", "V", "W", "X", "Y"],
+      ["Z", "/", "SP", "OVFY", "CLR"]
+    ];
+    alphaGrid.forEach((row, rIdx) => {
+      row.forEach((ch, cIdx) => {
+        let action = "CHAR";
+        let val = ch;
+        if (ch === "SP") val = " ";
+        else if (ch === "OVFY") action = "OVFY";
+        else if (ch === "CLR") action = "CLR";
+        keys.push({
+          label: ch,
+          x: alphaCols[cIdx],
+          y: alphaRows[rIdx],
+          w: 7.4,
+          h: 4.7,
+          action: action,
+          val: val
+        });
+      });
+    });
+
+    keys.forEach(k => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "hotspot" + (k.round ? " round" : "");
+      btn.style.left = k.x + "%";
+      btn.style.top = k.y + "%";
+      btn.style.width = k.w + "%";
+      btn.style.height = k.h + "%";
+      btn.dataset.label = k.label;
+      btn.dataset.keyCode = k.label;
+
+      btn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        btn.classList.add("pressed");
+        playSwitchSound(true);
+        dispatchMcduAction(k.action, k.val);
+        if (k.action === "CLR") {
+          clrHoldTimer = setTimeout(() => {
+            if (typeof state !== "undefined") {
+              state.scratchpad = "";
+              if (typeof render === "function") render();
+            }
+          }, 650);
+        }
+      });
+
+      const release = () => {
+        if (btn.classList.contains("pressed")) {
+          btn.classList.remove("pressed");
+          playSwitchSound(false);
+        }
+        if (clrHoldTimer) {
+          clearTimeout(clrHoldTimer);
+          clrHoldTimer = null;
+        }
+      };
+
+      btn.addEventListener("pointerup", release);
+      btn.addEventListener("pointerleave", release);
+      btn.addEventListener("pointercancel", release);
+
+      layer.appendChild(btn);
+    });
+  }
+
+  function mergeSourceIntoDB(src) {
+    if (!src || typeof src !== "object") return;
+    ["airports", "waypoints", "navaids", "airways", "routes"].forEach(section => {
+      if (src[section] && typeof src[section] === "object") {
+        Object.assign(window.DB[section], src[section]);
+      }
+    });
+  }
+
+  function syncAllDatabases() {
+    window.DB = window.DB || { airports: {}, waypoints: {}, navaids: {}, airways: {}, routes: {} };
+    ["airports", "waypoints", "navaids", "airways", "routes"].forEach(sec => {
+      if (!window.DB[sec]) window.DB[sec] = {};
+    });
+
+    if (window.NAVDATA_REGIONS && typeof window.NAVDATA_REGIONS === "object") {
+      Object.values(window.NAVDATA_REGIONS).forEach(reg => mergeSourceIntoDB(reg));
+    }
+
+    Object.keys(window).forEach(key => {
+      if (key.startsWith("NAVDATA_") && key !== "NAVDATA_REGIONS") {
+        mergeSourceIntoDB(window[key]);
+      }
+    });
+
+    if (window.CUSTOM_NAVDATA) {
+      mergeSourceIntoDB(window.CUSTOM_NAVDATA);
+    }
+
+    const aptCount = Object.keys(window.DB.airports).length;
+    const wptCount = Object.keys(window.DB.waypoints).length;
+    const btn = document.getElementById("btnDbStatus");
+    if (btn) btn.textContent = `DB: ${aptCount} APTS / ${wptCount} WPTS`;
+  }
+
+  function showDbModal() {
+    syncAllDatabases();
+    const regions = Object.keys(window.NAVDATA_REGIONS || {});
+    const apts = Object.keys(window.DB.airports || {}).sort();
+    const wpts = Object.keys(window.DB.waypoints || {});
+    const navs = Object.keys(window.DB.navaids || {});
+    const awys = Object.keys(window.DB.airways || {});
+
+    const report = [
+      `ACTIVE REGIONS : ${regions.length ? regions.join(", ") : "None (using built-in fallback)"}`,
+      `AIRPORTS (${apts.length})  : ${apts.join(", ") || "None"}`,
+      `WAYPOINTS (${wpts.length}) : ${wpts.length} fixes loaded`,
+      `NAVAIDS (${navs.length})   : ${navs.join(", ") || "None"}`,
+      `AIRWAYS (${awys.length})   : ${awys.join(", ") || "None"}`
+    ].join("\n");
+
+    document.getElementById("dbModalText").textContent = report;
+    document.getElementById("dbModal").classList.add("open");
+  }
+
+  function handleNavFileUpload(event) {
+    const files = Array.from(event.target.files || []);
+    if (!files.length) return;
+    let remaining = files.length;
+
+    files.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const text = e.target.result;
+        try {
+          if (file.name.endsWith(".json")) {
+            const parsed = JSON.parse(text);
+            window.CUSTOM_NAVDATA = parsed;
+            mergeSourceIntoDB(parsed);
+          } else {
+            const script = document.createElement("script");
+            script.textContent = text;
+            document.body.appendChild(script);
+          }
+        } catch (err) {
+          alert("Error loading " + file.name + ": " + err.message);
+        } finally {
+          remaining--;
+          if (remaining === 0) {
+            syncAllDatabases();
+            if (typeof render === "function") render();
+          }
+        }
+      };
+      reader.readAsText(file);
+    });
+    event.target.value = "";
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key;
+    let targetLabel = null;
+    if (/^[a-zA-Z0-9]$/.test(k)) {
+      targetLabel = k.toUpperCase();
+      dispatchMcduAction("CHAR", targetLabel);
+    } else if (k === "/" || k === ".") {
+      targetLabel = k;
+      dispatchMcduAction("CHAR", k);
+    } else if (k === "-") {
+      targetLabel = "+/-";
+      dispatchMcduAction("CHAR", "-");
+    } else if (k === " ") {
+      e.preventDefault();
+      targetLabel = "SP";
+      dispatchMcduAction("CHAR", " ");
+    } else if (k === "Backspace") {
+      e.preventDefault();
+      targetLabel = "CLR";
+      dispatchMcduAction("CLR", "");
+    } else if (k === "ArrowLeft") {
+      e.preventDefault();
+      targetLabel = "←";
+      dispatchMcduAction("SLEW", "LEFT");
+    } else if (k === "ArrowRight") {
+      e.preventDefault();
+      targetLabel = "→";
+      dispatchMcduAction("SLEW", "RIGHT");
+    } else if (k === "ArrowUp") {
+      e.preventDefault();
+      targetLabel = "↑";
+      dispatchMcduAction("SLEW", "UP");
+    } else if (k === "ArrowDown") {
+      e.preventDefault();
+      targetLabel = "↓";
+      dispatchMcduAction("SLEW", "DOWN");
+    }
+
+    if (targetLabel) {
+      playSwitchSound(true);
+      const el = document.querySelector(`.hotspot[data-key-code="${CSS.escape(targetLabel)}"]`);
+      if (el) {
+        el.classList.add("pressed");
+        setTimeout(() => el.classList.remove("pressed"), 110);
+      }
+    }
+  });
+
+  buildCalibratedHotspots();
+</script>
+
+<script src="navdata_rp.js"></script>
+<script src="navdata_in.js"></script>
+<script src="navdata_custom.js"></script>
+<script src="fmgc.js"></script>
+<script src="data_pages.js"></script>
+<script src="fpln_adv.js"></script>
+<script src="datalink.js"></script>
+<script src="sim_flight.js"></script>
+
+<script>
+  window.addEventListener("load", () => {
+    syncAllDatabases();
+    if (typeof render === "function") render();
+  });
+  syncAllDatabases();
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+</script>
+</body>
+</html>
