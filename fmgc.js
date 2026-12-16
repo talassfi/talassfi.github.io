@@ -137,7 +137,7 @@ function buildFlightPlan(orig, dest) {
 
 function loadDemoRoute() {
   buildFlightPlan("RPLL", "RPVM");
-  state.fltNbr = "PAL1845"; state.costIndex = "25"; state.crzFl = "330"; state.crzTemp = "-41";
+  state.fltNbr = "TAL888"; state.costIndex = "25"; state.crzFl = "330"; state.crzTemp = "-41";
   state.zfw = "58.4"; state.zfwcg = "27.5"; state.blockFuel = "6.8";
   state.v1 = "138"; state.vr = "142"; state.v2 = "146"; state.flaps = "1"; state.ths = "UP0.4"; state.flexTemp = "62";
   state.depRwy = "24"; state.depSid = "OLIV2B"; state.arrRwy = "04"; state.arrStar = "ROXA1A";
