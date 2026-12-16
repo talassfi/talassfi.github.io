@@ -1,8 +1,9 @@
-const CACHE_NAME = "a320-mcdu-v1";
+const CACHE_NAME = "a320-mcdu-offline-v2";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
+  "./thalesMCDUface.jpg",
   "./navdata_rp.js",
   "./navdata_in.js",
   "./fmgc.js",
@@ -14,9 +15,7 @@ const ASSETS = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return Promise.allSettled(ASSETS.map((url) => cache.add(url)));
-    })
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
   );
   self.skipWaiting();
 });
@@ -32,12 +31,6 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      return cached || fetch(event.request).then((resp) => {
-        const copy = resp.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-        return resp;
-      }).catch(() => cached);
-    })
+    caches.match(event.request).then((cached) => cached || fetch(event.request))
   );
 });
