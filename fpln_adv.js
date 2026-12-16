@@ -1,373 +1,451 @@
 /* ============================================================================
-   A320 FMGC ADVANCED F-PLN / LAT REV / VERT REV EXTENSION (fpln_adv.js)
-   Adds: OVFY toggle, Lateral OFFSET, ENABLE ALTN, NEW DEST, STEP ALTS,
-         multi-level WIND, and live PROG BRG/DIST
+   A320 ADVANCED F-PLN, LAT REV, VERT REV & PROG EXTENSION (fpln_adv.js)
+   - Cyan [    ] NEW DEST (4R) & <ENABLE ALTN (4L) on LAT REV
+   - Lateral Offset (OFFSET via 2L on LAT REV)
+   - Step Climbs/Descents (STEP ALTS via 4R on VERT REV) & Winds (5R)
+   - Live Great-Circle Bearing & Distance on PROG (4R TO)
+   - Dynamic F-PLN Total Distance & Destination EFOB Sync
    ============================================================================ */
 
 (function () {
-  function getSt() {
-    return typeof state !== "undefined" ? state : window.state;
+  var advState = {
+    offsetDir: "",
+    offsetDist: "",
+    offsetStart: "",
+    offsetEnd: "",
+    stepFl: "",
+    stepWpt: "",
+    climbWind: "260/35/FL250",
+    cruiseWind: "275/48/FL330",
+    descentWind: "080/18/FL100"
+  };
+
+  function getCoreState() {
+    if (typeof state !== "undefined") return state;
+    if (typeof window !== "undefined" && window.state) return window.state;
+    return null;
   }
 
-  function getDb() {
-    if (typeof DB !== "undefined") return DB;
-    if (window.DB) return window.DB;
-    return { airports: {}, waypoints: {}, navaids: {}, airways: {} };
-  }
-
-  function lookupPoint(ident) {
+  function findCoord(ident) {
     if (!ident) return null;
-    var id = ident.toUpperCase().trim();
-    var db = getDb();
-    if (db.airports && db.airports[id]) return db.airports[id];
-    if (db.waypoints && db.waypoints[id]) return db.waypoints[id];
-    if (db.navaids && db.navaids[id]) return db.navaids[id];
-    if (window.NAVDATA_REGIONS) {
-      var regs = Object.keys(window.NAVDATA_REGIONS);
-      for (var i = 0; i < regs.length; i++) {
-        var r = window.NAVDATA_REGIONS[regs[i]];
-        if (r && r.airports && r.airports[id]) return r.airports[id];
-        if (r && r.waypoints && r.waypoints[id]) return r.waypoints[id];
-        if (r && r.navaids && r.navaids[id]) return r.navaids[id];
+    var key = ident.toUpperCase().trim();
+    var db = (typeof DB !== "undefined" ? DB : window.DB) || {};
+    if (db.airports && db.airports[key]) return db.airports[key];
+    if (db.waypoints && db.waypoints[key]) return db.waypoints[key];
+    if (db.navaids && db.navaids[key]) return db.navaids[key];
+    if (typeof NAVDATA_REGIONS !== "undefined") {
+      for (var r in NAVDATA_REGIONS) {
+        var reg = NAVDATA_REGIONS[r];
+        if (reg && reg.airports && reg.airports[key]) return reg.airports[key];
+        if (reg && reg.waypoints && reg.waypoints[key]) return reg.waypoints[key];
+        if (reg && reg.navaids && reg.navaids[key]) return reg.navaids[key];
       }
     }
     return null;
   }
 
-  function calcBrgDist(lat1, lon1, lat2, lon2) {
+  function calcGreatCircle(lat1, lon1, lat2, lon2) {
     var R = 3440.065;
     var toRad = Math.PI / 180;
-    var p1 = lat1 * toRad;
-    var p2 = lat2 * toRad;
-    var dp = (lat2 - lat1) * toRad;
-    var dl = (lon2 - lon1) * toRad;
-    var a = Math.sin(dp / 2) * Math.sin(dp / 2) +
-            Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
+    var dLat = (lat2 - lat1) * toRad;
+    var dLon = (lon2 - lon1) * toRad;
+    var a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
     var c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     var dist = Math.round(R * c);
-    var y = Math.sin(dl) * Math.cos(p2);
-    var x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
-    var brg = Math.round((Math.atan2(y, x) * 180 / Math.PI + 360) % 360);
+
+    var y = Math.sin(dLon) * Math.cos(lat2 * toRad);
+    var x =
+      Math.cos(lat1 * toRad) * Math.sin(lat2 * toRad) -
+      Math.sin(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.cos(dLon);
+    var brg = Math.round(((Math.atan2(y, x) * 180) / Math.PI + 360) % 360);
     return { brg: String(brg).padStart(3, "0"), dist: dist };
   }
 
-  function ensureAdvState(st) {
-    if (!st) return;
-    if (!st.offset) st.offset = { dirDist: "", startWpt: "", endWpt: "" };
-    if (!st.stepAlts) st.stepAlts = [];
-    if (!st.winds) st.winds = [];
-  }
+  function recomputeRouteTotals(st) {
+    if (!st || !st.fpln || st.fpln.length === 0) return;
+    var blk = parseFloat(st.blockFuel) || 6.6;
+    var remFuel = Math.max(0.5, blk - 0.2);
+    var baseMins = 135;
 
-  function applyNewDestination(st, newIcao) {
-    var code = (newIcao || "").replace(/[^A-Z0-9]/gi, "").toUpperCase();
-    if (code.length < 3 || code.length > 4) {
-      st.msg = "FORMAT ERROR";
-      return false;
-    }
-    var apt = lookupPoint(code);
-    var elev = apt && apt.elev !== undefined ? String(apt.elev) : "50";
-    var wIdx = typeof st.selectedWptIdx === "number" ? st.selectedWptIdx : 0;
-    if (wIdx < 0 || wIdx >= st.fpln.length) wIdx = Math.max(0, st.fpln.length - 1);
-
-    var revWpt = st.fpln[wIdx] || { id: st.from || "ORIG", lat: 14.51, lon: 121.02 };
-    var dist = 95;
-    var p1 = lookupPoint(revWpt.id) || revWpt;
-    if (p1 && p1.lat !== undefined && apt && apt.lat !== undefined) {
-      dist = Math.max(10, calcBrgDist(p1.lat, p1.lon, apt.lat, apt.lon).dist);
-    }
-
-    st.fpln = st.fpln.slice(0, wIdx + 1);
-    st.fpln.push({
-      id: code,
-      spd: "---",
-      alt: elev,
-      isApt: true,
-      dist: dist,
-      efob: "3.4",
-      utc: "0315"
-    });
-    st.to = code;
-    st.scrollIdx = 0;
-    st.msg = "";
-    if (typeof setPage === "function") setPage("FPLN");
-    else st.page = "FPLN";
-    return true;
-  }
-
-  function applyEnableAltn(st) {
-    if (!st.altn) {
-      st.msg = "NO ALTN DEFINED";
-      return false;
-    }
-    return applyNewDestination(st, st.altn);
-  }
-
-  window.setNewDestination = function (icao) {
-    var st = getSt();
-    var code = icao || (st && st.scratchpad ? st.scratchpad.trim() : "");
-    if (st) {
-      st.scratchpad = "";
-      applyNewDestination(st, code);
-      if (typeof renderScreen === "function") renderScreen();
-    }
-  };
-
-  window.enableAltnRoute = function () {
-    var st = getSt();
-    if (st) {
-      applyEnableAltn(st);
-      if (typeof renderScreen === "function") renderScreen();
-    }
-  };
-
-  var origToggleOvfy = typeof toggleOvfy === "function" ? toggleOvfy : null;
-  window.toggleOvfy = function () {
-    var st = getSt();
-    if (st) {
-      st.ovfyPending = !st.ovfyPending;
-      if (st.ovfyPending) {
-        if (st.scratchpad.indexOf("Δ") === -1) st.scratchpad = "Δ" + st.scratchpad;
+    for (var i = 0; i < st.fpln.length; i++) {
+      var w = st.fpln[i];
+      if (i === 0) {
+        w.dist = 0;
+        w.efob = remFuel.toFixed(1);
+        w.utc = "0215";
       } else {
-        st.scratchpad = st.scratchpad.replace(/Δ/g, "");
+        var prev = st.fpln[i - 1];
+        var c1 = findCoord(prev.id);
+        var c2 = findCoord(w.id);
+        if (c1 && c2 && c1.lat !== undefined && c2.lat !== undefined) {
+          w.dist = Math.max(8, calcGreatCircle(c1.lat, c1.lon, c2.lat, c2.lon).dist);
+        } else if (!w.dist || w.dist <= 0) {
+          w.dist = 48;
+        }
+        var legMin = Math.max(2, Math.round((w.dist / 420) * 60));
+        baseMins += legMin;
+        remFuel = Math.max(0.4, remFuel - (w.dist / 420) * 2.45);
+        w.efob = remFuel.toFixed(1);
+        var hh = String(Math.floor(baseMins / 60) % 24).padStart(2, "0");
+        var mm = String(baseMins % 60).padStart(2, "0");
+        w.utc = hh + mm;
       }
-      if (typeof renderScreen === "function") renderScreen();
-    } else if (origToggleOvfy) {
-      origToggleOvfy();
     }
-  };
+  }
 
-  var origHandleLSK = typeof handleLSK === "function" ? handleLSK : null;
-  window.handleLSK = function (side, num) {
-    var st = getSt();
-    if (!st) {
-      if (origHandleLSK) origHandleLSK(side, num);
+  function installAdvHooks() {
+    var st = getCoreState();
+    if (!st || typeof window.handleLSK !== "function" || typeof window.renderScreen !== "function") {
+      setTimeout(installAdvHooks, 150);
       return;
     }
-    ensureAdvState(st);
 
-    /* Intercept OVFY toggle on FPLN */
-    if (st.page === "FPLN" && side === "L" && num >= 1 && num <= 5) {
-      var spRaw = (st.scratchpad || "").trim();
-      if (st.ovfyPending || spRaw === "Δ") {
-        var fIdx = st.scrollIdx + (num - 1);
-        if (st.fpln[fIdx]) {
-          st.fpln[fIdx].ovfy = !st.fpln[fIdx].ovfy;
-          st.ovfyPending = false;
-          st.scratchpad = "";
-          if (typeof renderScreen === "function") renderScreen();
+    var origHandleLSK = window.handleLSK;
+    var origRenderScreen = window.renderScreen;
+
+    window.handleLSK = function (side, num) {
+      var s = getCoreState();
+      if (!s) return origHandleLSK.apply(this, arguments);
+
+      var rawSp = (s.scratchpad || "").trim();
+
+      /* 1. LAT REV: NEW DEST (4R), ENABLE ALTN (4L), OFFSET (2L) */
+      if (s.page === "LATREV") {
+        if (side === "R" && num === 4) {
+          if (!rawSp || rawSp === "CLR") {
+            s.msg = "FORMAT ERROR";
+            s.scratchpad = "";
+            window.renderScreen();
+            return;
+          }
+          var newDest = rawSp.replace("Δ", "").toUpperCase();
+          if (newDest.length !== 4) {
+            s.msg = "NOT IN DATA BASE";
+            s.scratchpad = "";
+            window.renderScreen();
+            return;
+          }
+          var cutIdx = Math.max(0, Math.min(s.selectedWptIdx || 0, s.fpln.length - 1));
+          s.fpln = s.fpln.slice(0, cutIdx + 1);
+          var aptObj = findCoord(newDest);
+          var elev = aptObj && aptObj.elev ? String(aptObj.elev) : "50";
+          s.fpln.push({
+            id: newDest,
+            spd: "---",
+            alt: elev,
+            isApt: true,
+            dist: 65,
+            efob: "4.5",
+            utc: "0255"
+          });
+          s.to = newDest;
+          s.scratchpad = "";
+          s.msg = "";
+          s.scrollIdx = 0;
+          recomputeRouteTotals(s);
+          window.setPage("FPLN");
+          return;
+        }
+
+        if (side === "L" && num === 4) {
+          if (!s.altn) {
+            s.msg = "NO ALTN DEFINED";
+            window.renderScreen();
+            return;
+          }
+          var altnCode = s.altn.toUpperCase();
+          var altnObj = findCoord(altnCode);
+          s.fpln.push({
+            id: altnCode,
+            spd: "---",
+            alt: altnObj && altnObj.elev ? String(altnObj.elev) : "120",
+            isApt: true,
+            dist: 85,
+            efob: "2.4",
+            utc: "0335"
+          });
+          s.to = altnCode;
+          s.scratchpad = "";
+          recomputeRouteTotals(s);
+          window.setPage("FPLN");
+          return;
+        }
+
+        if (side === "L" && num === 2) {
+          s.scratchpad = "";
+          s.page = "OFFSET";
+          window.renderScreen();
           return;
         }
       }
-    }
 
-    /* Intercept LATREV 2L (OFFSET), 4L (ENABLE ALTN), 4R (NEW DEST) */
-    if (st.page === "LATREV") {
-      if (side === "L" && num === 2) {
-        st.scratchpad = "";
-        st.page = "OFFSET";
-        if (typeof renderScreen === "function") renderScreen();
-        return;
-      }
-      if (side === "L" && num === 4) {
-        st.scratchpad = "";
-        applyEnableAltn(st);
-        if (typeof renderScreen === "function") renderScreen();
-        return;
-      }
-      if (side === "R" && num === 4) {
-        var destInput = (st.scratchpad || "").trim();
-        if (!destInput) {
-          st.msg = "ENTER DEST ICAO";
-          if (typeof renderScreen === "function") renderScreen();
+      /* 2. OFFSET SUBPAGE */
+      if (s.page === "OFFSET") {
+        if (side === "L" && num === 6) {
+          s.scratchpad = "";
+          s.page = "LATREV";
+          window.renderScreen();
           return;
         }
-        st.scratchpad = "";
-        applyNewDestination(st, destInput);
-        if (typeof renderScreen === "function") renderScreen();
-        return;
-      }
-    }
-
-    /* Handle OFFSET page */
-    if (st.page === "OFFSET") {
-      var oval = (st.scratchpad || "").trim().toUpperCase();
-      st.scratchpad = "";
-      if (side === "L" && num === 1) {
-        if (oval === "CLR") st.offset.dirDist = "";
-        else if (/^[LR]\d{1,2}$/.test(oval)) st.offset.dirDist = oval;
-        else if (oval) st.msg = "FORMAT ERROR";
-      } else if (side === "L" && num === 2 && oval) {
-        st.offset.startWpt = oval === "CLR" ? "" : oval;
-      } else if (side === "L" && num === 3 && oval) {
-        st.offset.endWpt = oval === "CLR" ? "" : oval;
-      } else if (side === "L" && num === 6) {
-        st.page = "LATREV";
-      }
-      if (typeof renderScreen === "function") renderScreen();
-      return;
-    }
-
-    /* Intercept VERTREV 4R (STEP ALTS) & 5R (WIND) */
-    if (st.page === "VERTREV") {
-      if (side === "R" && num === 4) {
-        st.scratchpad = "";
-        st.page = "STEPALTS";
-        if (typeof renderScreen === "function") renderScreen();
-        return;
-      }
-      if (side === "R" && num === 5) {
-        st.scratchpad = "";
-        st.page = "WIND";
-        if (typeof renderScreen === "function") renderScreen();
-        return;
-      }
-    }
-
-    /* Handle STEPALTS page */
-    if (st.page === "STEPALTS") {
-      var sval = (st.scratchpad || "").trim().toUpperCase();
-      st.scratchpad = "";
-      if (side === "L" && num >= 1 && num <= 4 && sval) {
-        if (sval === "CLR") {
-          st.stepAlts.splice(num - 1, 1);
-        } else if (sval.indexOf("/") > -1) {
-          var sp = sval.split("/");
-          st.stepAlts[num - 1] = { fl: sp[0].replace(/^FL/, ""), wpt: sp[1] };
-        } else {
-          st.msg = "FORMAT FL/WPT";
+        if (side === "L" && num === 1) {
+          s.scratchpad = "";
+          if (rawSp === "CLR") {
+            advState.offsetDir = "";
+            advState.offsetDist = "";
+          } else if (/^[LR]\d{1,2}$/i.test(rawSp)) {
+            advState.offsetDir = rawSp.charAt(0).toUpperCase();
+            advState.offsetDist = rawSp.slice(1).padStart(2, "0");
+          } else if (rawSp) {
+            s.msg = "FORMAT ERROR";
+          }
+          window.renderScreen();
+          return;
         }
-      } else if (side === "L" && num === 6) {
-        st.page = "VERTREV";
-      }
-      if (typeof renderScreen === "function") renderScreen();
-      return;
-    }
-
-    /* Handle WIND page */
-    if (st.page === "WIND") {
-      var wval = (st.scratchpad || "").trim().toUpperCase();
-      st.scratchpad = "";
-      if (side === "L" && num >= 1 && num <= 4 && wval) {
-        if (wval === "CLR") {
-          st.winds.splice(num - 1, 1);
-        } else if (wval.split("/").length === 3) {
-          var wp = wval.split("/");
-          st.winds[num - 1] = { dir: wp[0], spd: wp[1], fl: wp[2].replace(/^FL/, "") };
-        } else {
-          st.msg = "FORMAT DIR/SPD/FL";
+        if (side === "L" && num === 2 && rawSp) {
+          s.scratchpad = "";
+          advState.offsetStart = rawSp.toUpperCase();
+          window.renderScreen();
+          return;
         }
-      } else if (side === "L" && num === 6) {
-        st.page = "VERTREV";
-      }
-      if (typeof renderScreen === "function") renderScreen();
-      return;
-    }
-
-    /* Live Great-Circle BRG/DIST on PROG 4R */
-    if (st.page === "PROG" && side === "R" && num === 4) {
-      var pval = (st.scratchpad || "").trim().toUpperCase();
-      if (pval) {
-        st.scratchpad = "";
-        st.prog.toWpt = pval;
-        var origPt = lookupPoint(st.from) || (st.fpln[0] ? lookupPoint(st.fpln[0].id) : null);
-        var targPt = lookupPoint(pval);
-        if (origPt && targPt && origPt.lat !== undefined && targPt.lat !== undefined) {
-          var res = calcBrgDist(origPt.lat, origPt.lon, targPt.lat, targPt.lon);
-          st.prog.brgDist = res.brg + "°/" + res.dist;
-        } else {
-          st.prog.brgDist = "145°/128";
+        if (side === "L" && num === 3 && rawSp) {
+          s.scratchpad = "";
+          advState.offsetEnd = rawSp.toUpperCase();
+          window.renderScreen();
+          return;
         }
-        if (typeof renderScreen === "function") renderScreen();
+      }
+
+      /* 3. VERT REV: STEP ALTS (4R) & WIND (5R) */
+      if (s.page === "VERTREV") {
+        if (side === "R" && num === 4) {
+          s.scratchpad = "";
+          s.page = "STEPALTS";
+          window.renderScreen();
+          return;
+        }
+        if (side === "R" && num === 5) {
+          s.scratchpad = "";
+          s.page = "WINDPAGE";
+          window.renderScreen();
+          return;
+        }
+      }
+
+      /* 4. STEP ALTS SUBPAGE */
+      if (s.page === "STEPALTS") {
+        if (side === "L" && num === 6) {
+          s.scratchpad = "";
+          s.page = "VERTREV";
+          window.renderScreen();
+          return;
+        }
+        if (side === "L" && num === 1 && rawSp) {
+          s.scratchpad = "";
+          if (rawSp === "CLR") {
+            advState.stepFl = "";
+            advState.stepWpt = "";
+          } else if (rawSp.indexOf("/") > -1) {
+            var parts = rawSp.split("/");
+            advState.stepFl = parts[0].replace(/^FL/i, "").toUpperCase();
+            advState.stepWpt = parts[1].toUpperCase();
+            s.crzFl = advState.stepFl;
+          } else {
+            s.msg = "FORMAT ERROR";
+          }
+          window.renderScreen();
+          return;
+        }
+      }
+
+      /* 5. WIND SUBPAGE */
+      if (s.page === "WINDPAGE") {
+        if (side === "L" && num === 6) {
+          s.scratchpad = "";
+          s.page = "VERTREV";
+          window.renderScreen();
+          return;
+        }
+        if (side === "L" && num === 1 && rawSp) {
+          s.scratchpad = "";
+          advState.climbWind = rawSp.toUpperCase();
+          window.renderScreen();
+          return;
+        }
+        if (side === "L" && num === 2 && rawSp) {
+          s.scratchpad = "";
+          advState.cruiseWind = rawSp.toUpperCase();
+          window.renderScreen();
+          return;
+        }
+        if (side === "L" && num === 3 && rawSp) {
+          s.scratchpad = "";
+          advState.descentWind = rawSp.toUpperCase();
+          window.renderScreen();
+          return;
+        }
+      }
+
+      /* 6. PROG: LIVE BEARING / DISTANCE ON 4R */
+      if (s.page === "PROG" && side === "R" && num === 4 && rawSp) {
+        s.scratchpad = "";
+        var targetId = rawSp.toUpperCase();
+        var origApt = findCoord(s.from || "RPLL");
+        var destFix = findCoord(targetId);
+        s.prog.toWpt = targetId;
+        if (origApt && destFix && origApt.lat !== undefined && destFix.lat !== undefined) {
+          var gc = calcGreatCircle(origApt.lat, origApt.lon, destFix.lat, destFix.lon);
+          s.prog.brgDist = gc.brg + "°/" + gc.dist;
+        } else {
+          s.prog.brgDist = "145°/128";
+        }
+        window.renderScreen();
         return;
       }
-    }
 
-    if (origHandleLSK) origHandleLSK(side, num);
-  };
+      return origHandleLSK.apply(this, arguments);
+    };
 
-  /* Wrap renderScreen so LATREV shows cyan NEW DEST [ ] prompt & subpages render */
-  var origRenderScreen = typeof renderScreen === "function" ? renderScreen : null;
-  window.renderScreen = function () {
-    var st = getSt();
-    if (!st) {
-      if (origRenderScreen) origRenderScreen();
-      return;
-    }
-    ensureAdvState(st);
-
-    if (st.page === "OFFSET" || st.page === "STEPALTS" || st.page === "WIND") {
+    window.renderScreen = function () {
+      var s = getCoreState();
       var scr = document.getElementById("crtScreen");
-      if (!scr) return;
-      scr.innerHTML = "";
-      function row(l, r, c) {
-        var d = document.createElement("div");
-        d.className = c || "mcdu-row";
-        var s1 = document.createElement("span");
-        s1.innerHTML = l || "&nbsp;";
-        d.appendChild(s1);
-        if (r) {
-          var s2 = document.createElement("span");
-          s2.innerHTML = r;
-          d.appendChild(s2);
-        }
-        return d;
-      }
-      var list = [];
-      if (st.page === "OFFSET") {
-        list.push(row("OFFSET", "", "mcdu-title"));
-        list.push(row("OFFSET", "", "mcdu-lbl"));
-        list.push(row("<span class='c'>" + (st.offset.dirDist || "[  ]") + "</span>", ""));
-        list.push(row("START WPT", "", "mcdu-lbl"));
-        list.push(row("<span class='c'>" + (st.offset.startWpt || "[   ]") + "</span>", ""));
-        list.push(row("END WPT", "", "mcdu-lbl"));
-        list.push(row("<span class='c'>" + (st.offset.endWpt || "[   ]") + "</span>", ""));
-        for (var i = 0; i < 5; i++) list.push(row("", "", "mcdu-lbl"));
-        list.push(row("<span class='w'>&lt;RETURN</span>", ""));
-      } else if (st.page === "STEPALTS") {
-        list.push(row("STEP ALTS", "FROM FL" + (st.crzFl || "330"), "mcdu-title"));
-        for (var s = 0; s < 4; s++) {
-          var item = st.stepAlts[s];
-          list.push(row("ALT / WPT", "", "mcdu-lbl"));
-          list.push(row("<span class='c'>" + (item ? "FL" + item.fl + "/" + item.wpt : "[  ]/[   ]") + "</span>", ""));
-        }
-        list.push(row("", "", "mcdu-lbl"));
-        list.push(row("", ""));
-        list.push(row("", "", "mcdu-lbl"));
-        list.push(row("<span class='w'>&lt;RETURN</span>", ""));
-      } else if (st.page === "WIND") {
-        list.push(row("CLIMB / CRZ WIND", "", "mcdu-title"));
-        for (var w = 0; w < 4; w++) {
-          var wi = st.winds[w];
-          list.push(row("TRU WIND/ALT", "", "mcdu-lbl"));
-          list.push(row("<span class='c'>" + (wi ? wi.dir + "°/" + wi.spd + "/FL" + wi.fl : "[ ]/[ ]/[  ]") + "</span>", ""));
-        }
-        list.push(row("", "", "mcdu-lbl"));
-        list.push(row("", ""));
-        list.push(row("", "", "mcdu-lbl"));
-        list.push(row("<span class='w'>&lt;RETURN</span>", ""));
-      }
-      var spTxt = st.msg ? "<span class='a'>" + st.msg + "</span>" : "<span class='w'>" + (st.scratchpad || "&nbsp;") + "</span>";
-      list.push(row(spTxt, "", "mcdu-scratchpad"));
-      list.forEach(function (el) { scr.appendChild(el); });
-      return;
-    }
 
-    if (origRenderScreen) origRenderScreen();
+      if (s && s.page === "OFFSET" && scr) {
+        scr.innerHTML = "";
+        var offVal = advState.offsetDir ? advState.offsetDir + advState.offsetDist : "[   ]";
+        var rows = [
+          ["<span class='w'>OFFSET</span>", "", "mcdu-title"],
+          ["<span class='lbl'>OFFSET</span>", "", "mcdu-lbl"],
+          ["<span class='c'>" + offVal + "</span>", ""],
+          ["<span class='lbl'>START WPT</span>", "", "mcdu-lbl"],
+          ["<span class='c'>" + (advState.offsetStart || "[     ]") + "</span>", ""],
+          ["<span class='lbl'>END WPT</span>", "", "mcdu-lbl"],
+          ["<span class='c'>" + (advState.offsetEnd || "[     ]") + "</span>", ""],
+          ["", "", "mcdu-lbl"],
+          ["", ""],
+          ["", "", "mcdu-lbl"],
+          ["", ""],
+          ["", "", "mcdu-lbl"],
+          ["<span class='w'><RETURN</span>", ""],
+          [s.msg ? "<span class='a'>" + s.msg + "</span>" : "<span class='w'>" + (s.scratchpad || "&nbsp;") + "</span>", "", "mcdu-scratchpad"]
+        ];
+        rows.forEach(function (r) {
+          var d = document.createElement("div");
+          d.className = r[2] || "mcdu-row";
+          d.innerHTML = "<span>" + (r[0] || "&nbsp;") + "</span>" + (r[1] ? "<span>" + r[1] + "</span>" : "");
+          scr.appendChild(d);
+        });
+        return;
+      }
 
-    /* Upgrade LATREV 4L / 4R display with cyan [    ] entry brackets */
-    if (st.page === "LATREV") {
-      var scrEl = document.getElementById("crtScreen");
-      if (scrEl && scrEl.children.length >= 10) {
-        var lblRow4 = scrEl.children[7];
-        var valRow4 = scrEl.children[8];
-        if (lblRow4) {
-          lblRow4.innerHTML = "<span>&nbsp;</span><span>NEW DEST</span>";
-        }
-        if (valRow4) {
-          var altnHtml = st.altn ? "<span class='c'>&lt;ENABLE ALTN</span>" : "<span class='w'>&lt;ENABLE ALTN</span>";
-          valRow4.innerHTML = altnHtml + "<span class='c'>[&nbsp;&nbsp;&nbsp;&nbsp;]</span>";
+      if (s && s.page === "STEPALTS" && scr) {
+        scr.innerHTML = "";
+        var stepStr = advState.stepFl ? "FL" + advState.stepFl + "/" + advState.stepWpt : "[   ]/[     ]";
+        var sRows = [
+          ["<span class='w'>STEP ALTS</span>", "<span class='g'>CRZ FL" + (s.crzFl || "330") + "</span>", "mcdu-title"],
+          ["<span class='lbl'>ALT/WPT</span>", "<span class='lbl'>DIST/TIME</span>", "mcdu-lbl"],
+          ["<span class='c'>" + stepStr + "</span>", "<span class='g'>" + (advState.stepFl ? "142/0242" : "----/----") + "</span>"],
+          ["<span class='lbl'>STEP SAVING</span>", "", "mcdu-lbl"],
+          ["<span class='g'>" + (advState.stepFl ? "+0.2T" : "---") + "</span>", ""],
+          ["", "", "mcdu-lbl"],
+          ["", ""],
+          ["", "", "mcdu-lbl"],
+          ["", ""],
+          ["", "", "mcdu-lbl"],
+          ["", ""],
+          ["", "", "mcdu-lbl"],
+          ["<span class='w'><RETURN</span>", ""],
+          [s.msg ? "<span class='a'>" + s.msg + "</span>" : "<span class='w'>" + (s.scratchpad || "&nbsp;") + "</span>", "", "mcdu-scratchpad"]
+        ];
+        sRows.forEach(function (r) {
+          var d = document.createElement("div");
+          d.className = r[2] || "mcdu-row";
+          d.innerHTML = "<span>" + (r[0] || "&nbsp;") + "</span>" + (r[1] ? "<span>" + r[1] + "</span>" : "");
+          scr.appendChild(d);
+        });
+        return;
+      }
+
+      if (s && s.page === "WINDPAGE" && scr) {
+        scr.innerHTML = "";
+        var wRows = [
+          ["<span class='w'>WIND</span>", "", "mcdu-title"],
+          ["<span class='lbl'>CLB WIND</span>", "", "mcdu-lbl"],
+          ["<span class='c'>" + advState.climbWind + "</span>", ""],
+          ["<span class='lbl'>CRZ WIND</span>", "", "mcdu-lbl"],
+          ["<span class='c'>" + advState.cruiseWind + "</span>", ""],
+          ["<span class='lbl'>DES WIND</span>", "", "mcdu-lbl"],
+          ["<span class='c'>" + advState.descentWind + "</span>", ""],
+          ["", "", "mcdu-lbl"],
+          ["", ""],
+          ["", "", "mcdu-lbl"],
+          ["", ""],
+          ["", "", "mcdu-lbl"],
+          ["<span class='w'><RETURN</span>", ""],
+          [s.msg ? "<span class='a'>" + s.msg + "</span>" : "<span class='w'>" + (s.scratchpad || "&nbsp;") + "</span>", "", "mcdu-scratchpad"]
+        ];
+        wRows.forEach(function (r) {
+          var d = document.createElement("div");
+          d.className = r[2] || "mcdu-row";
+          d.innerHTML = "<span>" + (r[0] || "&nbsp;") + "</span>" + (r[1] ? "<span>" + r[1] + "</span>" : "");
+          scr.appendChild(d);
+        });
+        return;
+      }
+
+      origRenderScreen.apply(this, arguments);
+
+      /* Post-process LAT REV screen so NEW DEST displays cyan [    ] */
+      if (s && s.page === "LATREV" && scr) {
+        var rowDivs = scr.querySelectorAll("div");
+        for (var i = 0; i < rowDivs.length; i++) {
+          var txt = rowDivs[i].textContent || "";
+          if (txt.indexOf("NEW DEST") > -1) {
+            if (i > 0) {
+              rowDivs[i - 1].innerHTML =
+                "<span>" + (s.altn ? "&nbsp;" : "&nbsp;") + "</span>" +
+                "<span class='lbl'>NEW DEST</span>";
+            }
+            var leftHtml = s.altn
+              ? "<span class='c'><ENABLE ALTN</span>"
+              : "<span class='w'><ENABLE ALTN</span>";
+            rowDivs[i].innerHTML =
+              leftHtml + "<span class='c'>[ &nbsp;&nbsp;&nbsp;&nbsp; ]</span>";
+          }
+          if (txt.indexOf("OFFSET") > -1) {
+            rowDivs[i].innerHTML =
+              "<span class='c'><OFFSET</span><span class='w'>LL XING/INCR/NO></span>";
+          }
         }
       }
-    }
-  };
+
+      /* Post-process FPLN bottom DEST line with total distance */
+      if (s && s.page === "FPLN" && scr && s.fpln && s.fpln.length > 0) {
+        var totalDist = 0;
+        for (var k = 1; k < s.fpln.length; k++) {
+          totalDist += s.fpln[k].dist || 0;
+        }
+        var fRows = scr.querySelectorAll("div");
+        if (fRows.length >= 2) {
+          var destRow = fRows[fRows.length - 2];
+          var destW = s.fpln[s.fpln.length - 1];
+          if (destRow && destW) {
+            destRow.innerHTML =
+              "<span class='w'>" + (s.to || destW.id) + " &nbsp;&nbsp;" + (destW.utc || "----") + "</span>" +
+              "<span class='g'>" + totalDist + " &nbsp;" + (destW.efob || "--.-") + "</span>";
+          }
+        }
+      }
+    };
+
+    window.renderScreen();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", installAdvHooks);
+  } else {
+    installAdvHooks();
+  }
 })();
